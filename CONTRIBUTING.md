@@ -10,7 +10,7 @@ Thank you for helping. Visier grows through skills, templates and engine improve
 ## Development setup
 
 ```bash
-git clone https://github.com/<org>/visier && cd visier
+git clone https://github.com/alisson-pereira-dev/visier && cd visier
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e ".[dev,full]"
 cd motion && npm ci && cd ..                        # motion graphics (Node 22+)

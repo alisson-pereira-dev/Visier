@@ -6,9 +6,9 @@ Você precisa de Python 3.11+ e do FFmpeg. Node.js 22+ é opcional (só para mot
 
 ```bash
 # macOS e Linux
-curl -fsSL https://raw.githubusercontent.com/<org>/visier/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/alisson-pereira-dev/visier/main/install.sh | sh
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/<org>/visier/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/alisson-pereira-dev/visier/main/install.ps1 | iex
 ```
 
 Ou manualmente:
