@@ -33,10 +33,21 @@ jobs:
           mypy
       - name: Fast tests
         run: pytest -m "not slow" -q
-      - name: FFmpeg version
+      - name: FFmpeg diagnostics
         shell: bash
-        run: ffmpeg -version | head -1
+        run: |
+          {
+            ffmpeg -version | head -1
+            echo "--- filters (ass, subtitles, drawtext):"
+            ffmpeg -hide_banner -filters 2>&1 | grep -E " (ass|subtitles|drawtext) " || echo "none of ass/subtitles/drawtext"
+            echo "--- libass:"
+            ffmpeg -hide_banner -buildconf 2>&1 | grep -E "libass|enable-libass" || echo "libass: NAO"
+          } > "$RUNNER_TEMP/ffmpeg-diag.txt" 2>&1
+          cat "$RUNNER_TEMP/ffmpeg-diag.txt"
+          body=$(tr -d '\r' < "$RUNNER_TEMP/ffmpeg-diag.txt" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::notice title=FFmpeg diagnostics (${{ matrix.os }})::${body}"
       - name: Media tests (FFmpeg)
+        id: media
         shell: bash
         run: pytest -m "slow and not hyperframes" -q -rf --tb=short 2>&1 | tee "$RUNNER_TEMP/media-tests.log"
       - name: Media tests summary
@@ -49,6 +60,11 @@ jobs:
             tail -n 80 "$RUNNER_TEMP/media-tests.log" 2>/dev/null || echo "(no log: the media tests step did not run)"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          # Also expose the tail as an error annotation: annotations are readable without logging in.
+          if [ "${{ steps.media.outcome }}" = "failure" ] && [ -f "$RUNNER_TEMP/media-tests.log" ]; then
+            body=$(tail -n 40 "$RUNNER_TEMP/media-tests.log" | tr -d '\r' | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Media tests tail (${{ matrix.os }})::${body}"
+          fi
       - name: Motion tests (HyperFrames)
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
         env:
