@@ -25,7 +25,8 @@ def run(ws: Workspace, *args: str, capsys) -> dict:
     code = main(["--json", "--root", str(ws.root), *args])
     out = capsys.readouterr().out
     data = json.loads(out) if out.strip() else {}
-    assert code == 0, data
+    # Plain text with real line breaks, so FFmpeg's stderr stays readable in CI logs.
+    assert code == 0, json.dumps(data, indent=2).replace("\\n", "\n")[-3000:]
     return data
 
 

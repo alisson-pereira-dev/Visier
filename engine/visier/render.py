@@ -378,6 +378,17 @@ def audio_plan(tl: dict[str, Any], ctx: Context, output: Path, *, measure: bool 
     ]
 
 
+FONT_SUFFIXES = {".ttf", ".otf", ".woff2"}
+
+
+def find_fonts_dir(ws_root: Path) -> Path | None:
+    """assets/fontes only when it holds a font file. libass on macOS fails on an empty `fontsdir`."""
+    d = ws_root / "assets" / "fontes"
+    if d.is_dir() and any(f.is_file() and f.suffix.lower() in FONT_SUFFIXES for f in d.rglob("*")):
+        return d
+    return None
+
+
 def _ff_path(path: Path | None) -> str:
     """Escape a path for use inside an FFmpeg filter argument (Windows drive colons included)."""
     s = str(path).replace("\\", "/")
@@ -498,7 +509,6 @@ def render_job(
         scaled = tl if not preview else _scaled_project(tl, 0.5)
         ass_file = work / f"captions.v{version}.ass"
         ass_file.write_text(to_ass(scaled, cap_track), encoding="utf-8")
-    fonts_dir = ws_root / "assets" / "fontes"
 
     ctx = Context(
         ws_root=ws_root,
@@ -509,7 +519,7 @@ def render_job(
         faces=faces,
         motion_files=motion_files,
         ass_file=ass_file,
-        fonts_dir=fonts_dir if fonts_dir.exists() else None,
+        fonts_dir=find_fonts_dir(ws_root),
         scale=0.5 if preview else 1.0,
     )
     plat = layout.platform(tl["project"].get("platform") or "youtube")

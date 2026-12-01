@@ -202,3 +202,49 @@ def test_ledger_pauses_when_consumption_passes_the_estimate(workspace: Workspace
 def test_portuguese_articles_are_not_fillers():
     tx = _tx([("é", 0.0, 0.2), ("um", 0.3, 0.5), ("editor", 0.6, 1.0), ("e", 1.1, 1.2), ("aberto", 1.3, 1.8)])
     assert edit.filler_ranges(tx, "pt") == []
+
+
+def _caption_graph(tmp_path: Path, fonts_dir: Path | None) -> str:
+    from visier import render
+
+    tl = {
+        "project": {"width": 1080, "height": 1920, "fps": "30"},
+        "tracks": [{"kind": "video", "clips": [{"id": "c1", "source": "s1", "in": 0, "out": 30, "at": 0}]}],
+    }
+    ctx = render.Context(
+        ws_root=tmp_path,
+        work_dir=tmp_path,
+        source_paths={"s1": tmp_path / "a.mp4"},
+        source_sizes={"s1": (1920, 1080)},
+        source_has_audio={"s1": False},
+        ass_file=tmp_path / "captions.ass",
+        fonts_dir=fonts_dir,
+    )
+    args = render.plan(tl, ctx, tmp_path / "out.mp4")
+    return args[args.index("-filter_complex") + 1]
+
+
+def test_fontsdir_is_left_out_when_the_fonts_folder_has_no_font(tmp_path: Path):
+    from visier import render
+
+    fontes = tmp_path / "assets" / "fontes"
+    assert render.find_fonts_dir(tmp_path) is None, "no folder at all"
+    fontes.mkdir(parents=True)
+    assert render.find_fonts_dir(tmp_path) is None, "empty folder"
+    (fontes / ".gitkeep").write_text("", encoding="utf-8")
+    (fontes / "LICENSE.txt").write_text("x", encoding="utf-8")
+    fonts = render.find_fonts_dir(tmp_path)
+    assert fonts is None, "only .gitkeep and a text file"
+    graph = _caption_graph(tmp_path, fonts)
+    assert "ass='" in graph and ":fontsdir=" not in graph
+
+
+def test_fontsdir_is_used_when_a_font_is_present(tmp_path: Path):
+    from visier import render
+
+    fontes = tmp_path / "assets" / "fontes"
+    fontes.mkdir(parents=True)
+    (fontes / "Brand.TTF").write_bytes(b"\x00")  # extension match is case-insensitive
+    fonts = render.find_fonts_dir(tmp_path)
+    assert fonts == fontes
+    assert ":fontsdir=" in _caption_graph(tmp_path, fonts)
