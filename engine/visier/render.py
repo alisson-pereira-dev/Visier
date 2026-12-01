@@ -243,7 +243,7 @@ def plan(tl: dict[str, Any], ctx: Context, output: Path) -> list[str]:
 
     if ctx.ass_file:
         fonts = f":fontsdir='{_ff_path(ctx.fonts_dir)}'" if ctx.fonts_dir else ""
-        graph.append(f"[{base}]ass='{_ff_path(ctx.ass_file)}'{fonts}[vout]")
+        graph.append(f"[{base}]ass=filename='{_ff_path(ctx.ass_file)}'{fonts}[vout]")
     else:
         graph.append(f"[{base}]null[vout]")
 

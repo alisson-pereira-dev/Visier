@@ -236,7 +236,7 @@ def test_fontsdir_is_left_out_when_the_fonts_folder_has_no_font(tmp_path: Path):
     fonts = render.find_fonts_dir(tmp_path)
     assert fonts is None, "only .gitkeep and a text file"
     graph = _caption_graph(tmp_path, fonts)
-    assert "ass='" in graph and ":fontsdir=" not in graph
+    assert "ass=filename='" in graph and ":fontsdir=" not in graph
 
 
 def test_fontsdir_is_used_when_a_font_is_present(tmp_path: Path):
