@@ -3,6 +3,7 @@ workspace/input/*
 workspace/output/*
 workspace/jobs/*
 workspace/assets/**/*
+!workspace/assets/**/
 !workspace/**/.gitkeep
 
 # Python
