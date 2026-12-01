@@ -1,6 +1,6 @@
 # Spec 014: CLI, instalação e comandos
 
-Status: planejada · ADRs: 0001, 0004, 0006
+Status: implementada (MVP 0.1) · ADRs: 0001, 0004, 0006
 
 ## Objetivo
 
@@ -54,3 +54,7 @@ Cada um é um arquivo em `.claude/commands/` que instrui o Produtor sobre quais 
 ## Questões abertas
 
 - Nome final do pacote no PyPI (verificar disponibilidade de `visier`).
+
+## Implementação (0.1)
+
+Implementada em `cli.py`, `install.sh`, `install.ps1` e `.claude/commands/` (19 comandos e 9 aliases em inglês). O nome `visier` no PyPI ainda precisa ser verificado antes da publicação.

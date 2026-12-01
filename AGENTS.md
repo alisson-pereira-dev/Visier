@@ -55,6 +55,21 @@ Para qualquer mudança de comportamento no motor:
 
 Testes automatizados nunca chamam LLMs nem serviços externos. Use fakes.
 
+## Comandos de desenvolvimento
+
+```bash
+pip install -e ".[dev,full]" && (cd motion && npm ci)
+pytest -m "not slow"          # rápidos
+pytest                        # tudo, com render real
+ruff check engine tests tools && ruff format --check engine tests tools && mypy
+python tools/make_templates.py   # regenera templates a partir do gerador
+python tools/make_agents.py      # regenera .claude/agents (regras comuns num só lugar)
+python tools/make_commands.py    # regenera .claude/commands
+python tools/make_previews.py    # renderiza templates/*/preview.mp4
+```
+
+Templates, agentes e comandos são gerados: edite o gerador em `tools/` e rode-o, não o arquivo gerado.
+
 ## Quality gates
 
 Antes de concluir uma tarefa, rode ou explique por que não rodou: testes alvo, suíte relevante, typecheck (mypy), lint e formatação (ruff), validação de schemas e de links da documentação. Informe checks executados, não executados e risco residual.

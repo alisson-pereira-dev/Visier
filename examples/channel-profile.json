@@ -1,0 +1,13 @@
+{
+  "channel": "meu-canal",
+  "language": "pt-BR",
+  "platforms": ["reels", "tiktok", "shorts"],
+  "rhythm": "padrao",
+  "captions": {"preset": "bold-highlight", "slot": "caption-center", "highlight": "word"},
+  "animationEngine": "animejs",
+  "templates": {"speaker": "lower-third-slide", "stat": "counter-number", "end": "end-screen"},
+  "typicalSeconds": 45,
+  "tone": ["direto", "didático", "bem-humorado"],
+  "glossary": ["Visier", "HyperFrames", "Anime.js"],
+  "humanGates": {"afterDirection": false, "afterPreview": true}
+}

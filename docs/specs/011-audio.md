@@ -1,6 +1,6 @@
 # Spec 011: Áudio
 
-Status: planejada · ADRs: 0001
+Status: implementada (MVP 0.1) · ADRs: 0001
 
 ## Objetivo
 
@@ -26,3 +26,7 @@ Status: planejada · ADRs: 0001
 ## Questões abertas
 
 - Alvos de loudness por plataforma: pesquisar documentação oficial; muitos valores circulam só em fontes não oficiais.
+
+## Implementação (0.1)
+
+Implementada em `render.py`: loudness em duas passagens, true peak, passa-altas, redução de ruído, ducking por sidechain, fades e micro-crossfade nos cortes.

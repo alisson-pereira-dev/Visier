@@ -1,6 +1,6 @@
 # ADR 0011: Visier Studio como visualizador web local
 
-Status: proposto · Data: 01/12/2026
+Status: aceito · Data: 01/12/2026
 
 ## Decisão
 

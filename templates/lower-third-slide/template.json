@@ -1,0 +1,50 @@
+{
+  "id": "lower-third-slide",
+  "name": "Lower third (slide)",
+  "category": "lower-third",
+  "version": "1.0.0",
+  "author": "Visier contributors",
+  "license": "MIT",
+  "description": "Name and role over a talking head: accent bar, title and optional subtitle slide in from the side.",
+  "engines": [
+    "animejs",
+    "gsap"
+  ],
+  "formats": [
+    "9:16",
+    "4:5",
+    "1:1",
+    "16:9"
+  ],
+  "slots": [
+    "lower-third-left",
+    "lower-third-right"
+  ],
+  "duration": {
+    "min": 2.0,
+    "max": 10.0
+  },
+  "maxLines": 3,
+  "layoutText": [
+    "title",
+    "subtitle"
+  ],
+  "params": {
+    "title": {
+      "type": "text",
+      "maxChars": 36,
+      "required": true,
+      "help": "Person or topic name"
+    },
+    "subtitle": {
+      "type": "text",
+      "maxChars": 48,
+      "help": "Role or short description"
+    },
+    "accent": {
+      "type": "color",
+      "default": "brand.primary"
+    }
+  },
+  "renderCostSecondsPerSecond": 4.5
+}

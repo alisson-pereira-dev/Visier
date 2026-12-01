@@ -1,6 +1,6 @@
 # ADR 0003: Timeline declarativa como contrato central
 
-Status: proposto · Data: 01/12/2026
+Status: aceito · Data: 01/12/2026
 
 ## Contexto
 

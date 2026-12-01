@@ -1,0 +1,44 @@
+{
+  "id": "handle-tag",
+  "name": "Handle tag",
+  "category": "social-frame",
+  "version": "1.0.0",
+  "author": "Visier contributors",
+  "license": "MIT",
+  "description": "Small persistent tag with the creator's handle in a top corner. Brand signature for social clips.",
+  "engines": [
+    "animejs",
+    "gsap"
+  ],
+  "formats": [
+    "9:16",
+    "4:5",
+    "1:1",
+    "16:9"
+  ],
+  "slots": [
+    "corner-top-left",
+    "corner-top-right"
+  ],
+  "duration": {
+    "min": 2.0,
+    "max": 600.0
+  },
+  "maxLines": 1,
+  "layoutText": [
+    "handle"
+  ],
+  "params": {
+    "handle": {
+      "type": "text",
+      "maxChars": 28,
+      "required": true,
+      "help": "@name"
+    },
+    "accent": {
+      "type": "color",
+      "default": "brand.primary"
+    }
+  },
+  "renderCostSecondsPerSecond": 4.5
+}

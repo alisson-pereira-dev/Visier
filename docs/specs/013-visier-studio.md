@@ -1,6 +1,6 @@
 # Spec 013: Visier Studio
 
-Status: planejada · ADRs: 0011
+Status: implementada (MVP 0.1) · ADRs: 0011
 
 ## Objetivo
 
@@ -50,3 +50,7 @@ Uma interface web local e leve para acompanhar o trabalho da equipe e navegar pe
 - Com um job rodando, o Studio usa menos de 5% de CPU em repouso na máquina de referência.
 - Uma mudança na timeline aparece no Studio em até 2 s.
 - A busca por uma palavra encontra todas as ocorrências em transcrições, legendas e roteiros do workspace.
+
+## Implementação (0.1)
+
+v1 implementada em `studio.py` e `studio/index.html`: acompanhamento do job e biblioteca, somente leitura, SSE, range requests, busca. v2 e v3 ficam para as próximas fases.

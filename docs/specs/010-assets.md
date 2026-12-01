@@ -1,6 +1,6 @@
 # Spec 010: Assets
 
-Status: planejada · ADRs: 0006, 0012
+Status: implementada (MVP 0.1) · ADRs: 0006, 0012
 
 ## Objetivo
 
@@ -67,3 +67,7 @@ Cores (primária, secundária, neutras, fundo de texto), fontes por papel (títu
 ## Questões abertas
 
 - Gerar descrições automáticas de imagens e vídeos para busca (custa tokens): opcional e com estimativa, ou adiado para a fase 2.
+
+## Implementação (0.1)
+
+Implementada em `assets.py` e `docs/assets-guide.md` (EN e PT): catálogo em `workspace/.visier/`, miniaturas, alertas e correções em cópia.

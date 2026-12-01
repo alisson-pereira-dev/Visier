@@ -1,0 +1,43 @@
+{
+  "id": "shape-burst",
+  "name": "Shape burst",
+  "category": "shape",
+  "version": "1.0.0",
+  "author": "Visier contributors",
+  "license": "MIT",
+  "description": "Concentric rings and dots burst from the slot centre. A decorative accent for emphasis moments.",
+  "engines": [
+    "animejs",
+    "gsap"
+  ],
+  "formats": [
+    "9:16",
+    "4:5",
+    "1:1",
+    "16:9"
+  ],
+  "slots": [
+    "title-center",
+    "callout-left",
+    "callout-right"
+  ],
+  "duration": {
+    "min": 0.8,
+    "max": 4.0
+  },
+  "maxLines": 1,
+  "layoutText": [],
+  "params": {
+    "color": {
+      "type": "color",
+      "default": "brand.secondary"
+    },
+    "count": {
+      "type": "number",
+      "default": 8,
+      "min": 3,
+      "max": 16
+    }
+  },
+  "renderCostSecondsPerSecond": 4.5
+}

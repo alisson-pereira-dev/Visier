@@ -1,6 +1,6 @@
 # ADR 0012: Execução local e originais somente leitura
 
-Status: proposto · Data: 01/12/2026
+Status: aceito · Data: 01/12/2026
 
 ## Decisão
 

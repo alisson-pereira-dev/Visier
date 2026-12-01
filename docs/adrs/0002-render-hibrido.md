@@ -1,6 +1,6 @@
 # ADR 0002: Render híbrido: FFmpeg para o vídeo, HyperFrames para o motion
 
-Status: proposto · Data: 01/12/2026
+Status: aceito · Data: 01/12/2026
 
 ## Contexto
 
@@ -14,14 +14,11 @@ Motion graphics de qualidade (GSAP, Anime.js, Lottie, Three.js) rodam num navega
 - Formato preferido das camadas: vídeo com canal alpha (WebM VP9 ou ProRes 4444) ou sequência PNG.
 - A versão da HyperFrames é fixada e só muda com testes de regressão.
 
-## Questão em aberto
+## Verificação (01/12/2026)
 
-A documentação da HyperFrames não confirma saída com canal alpha. Isso será testado na fase 0. Se não houver suporte:
+A saída com canal alpha foi confirmada na prática: `hyperframes render --format webm` gera VP9 com `ALPHA_MODE=1`, e o FFmpeg compõe a camada sobre o footage decodificando com `libvpx-vp9`. A HyperFrames também gera MOV ProRes 4444 e sequência PNG RGBA. Os planos B (chroma ou footage dentro do HTML) ficam só como contingência. Detalhes em `docs/skills/survey.md`.
 
-- **Plano B1:** renderizar a camada com fundo de chroma e recortar no FFmpeg (qualidade inferior em bordas e sombras).
-- **Plano B2:** para trechos com motion pesado, levar o trecho de footage para dentro do HTML e renderizar o trecho inteiro na HyperFrames.
-
-A decisão final entra num ADR que substitui este, se necessário.
+Em máquinas sem GPU, o render usa `--no-browser-gpu`, porque a detecção automática travou a captura no ambiente de teste.
 
 ## Consequências
 

@@ -1,0 +1,68 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "visier"
+version = "0.1.0"
+description = "An open-source video editing team for your coding agent."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Visier contributors" }]
+dependencies = [
+  "jsonschema>=4.21",
+  "pysubs2>=1.7",
+  "pillow>=10.0",
+  "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+# Transcription. The model is downloaded on first use by `visier install`.
+transcribe = ["faster-whisper>=1.1"]
+# Face detection for reframing and layout (OpenCV ships Haar cascades, BSD/Apache).
+vision = ["opencv-python-headless>=4.9,<5"]
+# Script readers for DOCX and PDF roteiros.
+docs = ["python-docx>=1.1", "pypdf>=4.0"]
+full = ["visier[transcribe,vision,docs]"]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10"]
+
+[project.scripts]
+visier = "visier.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["engine/visier"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"schemas" = "visier/_data/schemas"
+"presets" = "visier/_data/presets"
+"templates" = "visier/_data/templates"
+"motion/package.json" = "visier/_data/motion/package.json"
+"motion/package-lock.json" = "visier/_data/motion/package-lock.json"
+"motion/visier-runtime.js" = "visier/_data/motion/visier-runtime.js"
+"project/CLAUDE.md" = "visier/_data/project/CLAUDE.md"
+"studio" = "visier/_data/studio"
+".claude" = "visier/_data/claude"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["engine"]
+markers = ["slow: renders real media with FFmpeg", "hyperframes: needs Node and Chrome"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["engine", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tools/*" = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "engine"
+packages = ["visier"]
+ignore_missing_imports = true
+warn_unused_ignores = true

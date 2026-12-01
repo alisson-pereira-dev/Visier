@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=__W__, height=__H__"/>
+<!--VISIER:HEAD-->
+<style>
+html,body{margin:0;background:transparent}
+#root{position:relative;width:__W__px;height:__H__px;overflow:hidden;background:transparent}
+.clip{position:absolute;inset:0}
+.box{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);display:flex;flex-direction:column;
+ justify-content:flex-end;align-items:var(--align);text-align:var(--text-align);box-sizing:border-box}
+.box{justify-content:center;align-items:stretch}
+.card{background:var(--c-surface);border-radius:var(--radius);padding:calc(var(--unit)*2);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.title{font:800 var(--font-px)/1.15 var(--title-font);color:var(--c-text);margin-bottom:calc(var(--unit)*1.5);text-align:left}
+.rows{display:flex;flex-direction:column;gap:var(--unit);align-self:stretch}
+.row{display:grid;grid-template-columns:22% 1fr 18%;align-items:center;gap:var(--unit);font:600 calc(var(--font-px)*0.55)/1.2 var(--body-font);color:var(--c-text)}
+.track{height:calc(var(--font-px)*0.6);background:rgba(255,255,255,.12);border-radius:999px;overflow:hidden}
+.fill{height:100%;background:var(--p-accent);border-radius:999px;transform-origin:0 50%}</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="__W__" data-height="__H__">
+<div id="scene" class="clip" data-start="0" data-duration="__DURATION__">
+<div class="box"><div class="card" id="card"><div class="title" data-param="title"></div><div class="rows" id="rows"></div></div></div>
+</div>
+</div>
+<!--VISIER:SCRIPT-->
+</body>
+</html>

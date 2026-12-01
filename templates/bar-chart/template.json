@@ -1,0 +1,54 @@
+{
+  "id": "bar-chart",
+  "name": "Bar chart",
+  "category": "chart",
+  "version": "1.0.0",
+  "author": "Visier contributors",
+  "license": "MIT",
+  "description": "Simple animated bar chart from 'Label:value' pairs, with a title. For comparisons up to 6 items.",
+  "engines": [
+    "animejs",
+    "gsap"
+  ],
+  "formats": [
+    "9:16",
+    "4:5",
+    "1:1",
+    "16:9"
+  ],
+  "slots": [
+    "fullscreen-card"
+  ],
+  "duration": {
+    "min": 3.0,
+    "max": 12.0
+  },
+  "maxLines": 2,
+  "layoutText": [
+    "title"
+  ],
+  "params": {
+    "title": {
+      "type": "text",
+      "maxChars": 40,
+      "required": true
+    },
+    "values": {
+      "type": "text",
+      "maxChars": 160,
+      "required": true,
+      "help": "Pairs like 'Jan:10, Feb:25, Mar:40' (max 6)"
+    },
+    "unit": {
+      "type": "text",
+      "maxChars": 6,
+      "default": ""
+    },
+    "accent": {
+      "type": "color",
+      "default": "brand.primary"
+    }
+  },
+  "sizeRole": "subtitle",
+  "renderCostSecondsPerSecond": 4.5
+}

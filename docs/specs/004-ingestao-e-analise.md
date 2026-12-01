@@ -1,6 +1,6 @@
 # Spec 004: Ingestão e análise
 
-Status: planejada · ADRs: 0001, 0007, 0013
+Status: implementada (MVP 0.1) · ADRs: 0001, 0007, 0013
 
 ## Objetivo
 
@@ -46,3 +46,7 @@ Transformar o material bruto em índices que os agentes leem com poucos tokens, 
 
 - Ferramenta de alinhamento forçado com licença permissiva e boa qualidade em português (avaliar opções na pesquisa da skill `tool-faster-whisper`).
 - Diarização (quem fala) no MVP ou na fase 2, por causa de licenças e peso dos modelos.
+
+## Implementação (0.1)
+
+Implementada em `ingest.py`. Desvios: cenas pelo filtro `scdet`/`select` do FFmpeg em vez do PySceneDetect, e rostos pelo Haar cascade do OpenCV (incluído no pacote, sem download) em vez do MediaPipe, para manter a instalação leve. Alinhamento de legenda: verificação de sobreposição com a fala detectada (forced alignment real fica para a fase 2). Diarização: fase 2. Transcrição real não testada neste ambiente (sem acesso ao Hugging Face); os testes usam transcrição falsa.

@@ -1,0 +1,66 @@
+{
+  "label": "YouTube Shorts",
+  "format": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "fps": "30/1",
+  "maxSeconds": 180,
+  "audio": {
+    "loudness": -14,
+    "truePeak": -1.0,
+    "source": "YouTube playback reference -14 LUFS since 2019 (productionadvice.co.uk/youtube-loudness). Other platforms do not publish a target; -14 LUFS is common practice."
+  },
+  "safeZones": {
+    "source": "No official YouTube Shorts file found; TikTok's measured zones are used as the conservative default (checked 2026-12-01).",
+    "quality": "assumed",
+    "reference": [
+      1080,
+      1920
+    ],
+    "blocked": [
+      {
+        "name": "top-ui",
+        "x": 0,
+        "y": 0,
+        "w": 1080,
+        "h": 240
+      },
+      {
+        "name": "bottom-ui",
+        "x": 0,
+        "y": 1260,
+        "w": 1080,
+        "h": 660
+      },
+      {
+        "name": "left-margin",
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 1920
+      },
+      {
+        "name": "right-margin",
+        "x": 960,
+        "y": 0,
+        "w": 120,
+        "h": 1920
+      },
+      {
+        "name": "right-buttons",
+        "x": 780,
+        "y": 840,
+        "w": 180,
+        "h": 1080
+      }
+    ]
+  },
+  "id": "shorts",
+  "video": {
+    "codec": "h264",
+    "crf": 20,
+    "preset": "veryfast",
+    "pixFmt": "yuv420p",
+    "maxBitrate": "12M"
+  }
+}

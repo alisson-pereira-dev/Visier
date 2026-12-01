@@ -1,6 +1,6 @@
 # ADR 0007: Economia de tokens: o LLM não assiste ao vídeo
 
-Status: proposto · Data: 01/12/2026
+Status: aceito · Data: 01/12/2026
 
 ## Contexto
 

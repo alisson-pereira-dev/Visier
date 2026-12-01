@@ -1,6 +1,6 @@
 # ADR 0004: Claude Code primeiro, com o Produtor como sessão principal
 
-Status: proposto · Data: 01/12/2026
+Status: aceito · Data: 01/12/2026
 
 ## Contexto
 

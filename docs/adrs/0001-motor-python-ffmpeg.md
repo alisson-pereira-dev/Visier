@@ -1,6 +1,6 @@
 # ADR 0001: Motor em Python sobre FFmpeg
 
-Status: proposto · Data: 01/12/2026
+Status: aceito · Data: 01/12/2026
 
 ## Contexto
 

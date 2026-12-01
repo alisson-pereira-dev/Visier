@@ -1,6 +1,6 @@
 # Spec 015: Skills: levantamento, pesquisa e governança
 
-Status: planejada · ADRs: 0010, 0006
+Status: implementada (MVP 0.1) · ADRs: 0010, 0006
 
 ## Objetivo
 
@@ -69,3 +69,7 @@ Construir o melhor conjunto de skills possível para cada ferramenta e ofício d
 - `docs/skills/survey.md` com decisão justificada para cada skill de prioridade 1 antes de escrevê-las.
 - Cada skill de prioridade 1 com pelo menos um teste de receita passando.
 - Nenhuma skill sem ficha de fontes.
+
+## Implementação (0.1)
+
+Levantamento feito em `docs/skills/survey.md`; 18 skills escritas em `.claude/skills/`. Substituídas por funções do motor: `tool-pyscenedetect` e `tool-mediapipe`.

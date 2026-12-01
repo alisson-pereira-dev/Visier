@@ -1,0 +1,48 @@
+{
+  "id": "title-reveal",
+  "name": "Title reveal",
+  "category": "title",
+  "version": "1.0.0",
+  "author": "Visier contributors",
+  "license": "MIT",
+  "description": "Large title revealed word by word, with an optional kicker above it. For openings and chapter titles.",
+  "engines": [
+    "animejs",
+    "gsap"
+  ],
+  "formats": [
+    "9:16",
+    "4:5",
+    "1:1",
+    "16:9"
+  ],
+  "slots": [
+    "title-center",
+    "title-top"
+  ],
+  "duration": {
+    "min": 1.5,
+    "max": 8.0
+  },
+  "maxLines": 3,
+  "layoutText": [
+    "title"
+  ],
+  "params": {
+    "title": {
+      "type": "text",
+      "maxChars": 48,
+      "required": true
+    },
+    "kicker": {
+      "type": "text",
+      "maxChars": 28,
+      "help": "Small line above the title"
+    },
+    "accent": {
+      "type": "color",
+      "default": "brand.secondary"
+    }
+  },
+  "renderCostSecondsPerSecond": 4.5
+}

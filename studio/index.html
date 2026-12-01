@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visier Studio</title>
+<style>
+:root{--bg:#0e1116;--panel:#161b22;--line:#262d38;--text:#e6edf3;--muted:#8b949e;--accent:#4f8cff;--warn:#e3b341;--bad:#f85149;--ok:#3fb950;
+--v:#4f8cff;--b:#a371f7;--m:#f778ba;--c:#e3b341;--a:#3fb950}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+header b{font-size:15px;letter-spacing:.02em}header nav{display:flex;gap:4px}
+header button,.tabs button{background:none;border:1px solid transparent;color:var(--muted);padding:6px 10px;border-radius:6px;cursor:pointer;font:inherit}
+header button.on,.tabs button.on{color:var(--text);border-color:var(--line);background:var(--bg)}
+header input{margin-left:auto;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:6px 10px;width:260px}
+.ro{font-size:12px;color:var(--muted)}
+main{padding:16px;display:none}main.on{display:block}
+.grid2{display:grid;grid-template-columns:minmax(280px,420px) 1fr;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:16px}
+.panel h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+.stage{position:relative;background:#000;margin:0 auto;overflow:hidden;border-radius:6px;max-height:70vh}
+.stage video.main{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%}
+.stage video.motion{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.cap{position:absolute;left:5%;right:5%;bottom:30%;text-align:center;font-weight:800;color:#fff;text-shadow:0 0 4px #000,0 0 8px #000;font-size:clamp(12px,2.2vw,22px);pointer-events:none}
+.cap .hl{color:#ffd400}
+.note{font-size:12px;color:var(--muted);margin-top:6px}
+.controls{display:flex;gap:8px;align-items:center;margin-top:8px}.controls button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+.tracks{position:relative;margin-top:10px;user-select:none}
+.track{position:relative;height:22px;margin:4px 0 4px 64px;background:#0b0e13;border-radius:4px}
+.track label{position:absolute;left:-64px;width:58px;font-size:11px;color:var(--muted);line-height:22px}
+.clip{position:absolute;top:2px;bottom:2px;border-radius:3px;opacity:.85;font-size:10px;overflow:hidden;white-space:nowrap;padding:0 3px;color:#fff;cursor:pointer}
+.k-video{background:var(--v)}.k-broll{background:var(--b)}.k-motion{background:var(--m)}.k-caption{background:var(--c);color:#111}.k-music,.k-sfx,.k-voice{background:var(--a)}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none}
+.marker{position:absolute;top:-4px;width:2px;height:8px;background:var(--bad)}
+.tx{max-height:320px;overflow:auto;font-size:13px}.tx span{cursor:pointer}.tx .cut{text-decoration:line-through;color:#5c6470}.tx .now{background:#2b3b55}
+.stages{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:13px}
+.st-done{color:var(--ok)}.st-running{color:var(--warn)}.st-failed{color:var(--bad)}.st-pending{color:var(--muted)}
+.gate-green{color:var(--ok)}.gate-yellow{color:var(--warn)}.gate-red{color:var(--bad)}
+.items div{padding:4px 0;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}.sev-error{color:var(--bad)}.sev-warning{color:var(--warn)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px}
+.card .thumb{height:110px;border-radius:4px;background:#000 center/contain no-repeat;margin-bottom:6px}
+.checker{background-color:#ddd;background-image:linear-gradient(45deg,#aaa 25%,transparent 25%),linear-gradient(-45deg,#aaa 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#aaa 75%),linear-gradient(-45deg,transparent 75%,#aaa 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+.alert{color:var(--warn)}.alert.error{color:var(--bad)}
+.tabs{display:flex;gap:4px;margin-bottom:12px}
+pre.text{white-space:pre-wrap;max-height:60vh;overflow:auto;background:#0b0e13;padding:10px;border-radius:6px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cmp video{width:100%;background:#000;border-radius:6px}
+a{color:var(--accent)}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+.empty{color:var(--muted);font-style:italic}
+</style>
+</head>
+<body>
+<header>
+  <b>Visier Studio</b>
+  <nav><button data-view="job" class="on">Job</button><button data-view="lib">Biblioteca</button><button data-view="search">Busca</button></nav>
+  <span class="ro">somente leitura · atualiza sozinho</span>
+  <input id="q" placeholder="Buscar em transcrições, legendas e roteiros…">
+</header>
+
+<main id="view-job" class="on">
+  <div class="panel" style="display:flex;gap:12px;align-items:center">
+    <h3 style="margin:0">Job</h3><select id="jobSel"></select>
+    <span id="gate"></span><span id="tokens" class="ro"></span>
+  </div>
+  <div class="grid2">
+    <div>
+      <div class="panel">
+        <h3>Player</h3>
+        <div class="stage" id="stage"><video class="main" id="vid" muted playsinline preload="auto"></video><div class="cap" id="cap"></div></div>
+        <div class="controls"><button id="play">▶</button><span id="tc" class="ro">0:00.0</span>
+          <label class="ro"><input type="checkbox" id="sound"> som</label></div>
+        <div class="note">Prévia aproximada: cortes, zooms, legendas e camadas de motion aplicados no navegador sobre o proxy. O render final é a referência.</div>
+      </div>
+      <div class="panel"><h3>Atividade da equipe</h3><div id="activity"></div></div>
+    </div>
+    <div>
+      <div class="panel"><h3>Timeline <span id="tlv" class="ro"></span></h3><div class="tracks" id="tracks"></div></div>
+      <div class="panel"><h3>Transcrição (trechos cortados riscados)</h3><div class="tx" id="tx"></div></div>
+      <div class="panel"><h3>Revisão</h3><div class="items" id="review"></div><div id="sheets"></div></div>
+      <div class="panel"><h3>Versões</h3><div id="versions"></div></div>
+    </div>
+  </div>
+</main>
+
+<main id="view-lib">
+  <div class="tabs" id="libTabs">
+    <button data-tab="inputs" class="on">Entradas</button><button data-tab="assets">Assets</button>
+    <button data-tab="templates">Templates</button><button data-tab="outputs">Saídas</button>
+  </div>
+  <div id="lib"></div>
+</main>
+
+<main id="view-search"><div class="panel"><h3>Resultados</h3><div id="results" class="items"></div></div></main>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const fmt = (t) => { t = Math.max(0, t || 0); const m = Math.floor(t / 60); return m + ":" + (t % 60).toFixed(1).padStart(4, "0"); };
+const ws = (p) => "/ws/" + p.split("/").map(encodeURIComponent).join("/");
+let LIB = null, JOB = null, jobId = null, libTab = "inputs";
+const P = { clips: [], rate: 30, tl: null, idx: 0, t: 0, playing: false, motion: {} };
+
+// Views --------------------------------------------------------------------------------------------
+document.querySelectorAll("header nav button").forEach((b) => b.onclick = () => show(b.dataset.view));
+function show(v) {
+  document.querySelectorAll("header nav button").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
+  document.querySelectorAll("main").forEach((m) => m.classList.toggle("on", m.id === "view-" + v));
+}
+document.querySelectorAll("#libTabs button").forEach((b) => b.onclick = () => { libTab = b.dataset.tab;
+  document.querySelectorAll("#libTabs button").forEach((x) => x.classList.toggle("on", x === b)); renderLib(); });
+
+async function load() {
+  LIB = await (await fetch("/api/library")).json();
+  const sel = $("#jobSel");
+  const ids = LIB.jobs.map((j) => j.id);
+  if (!jobId || !ids.includes(jobId)) jobId = ids[ids.length - 1] || null;
+  sel.innerHTML = ids.map((i) => `<option ${i === jobId ? "selected" : ""}>${esc(i)}</option>`).join("") || "<option>(nenhum job)</option>";
+  renderLib();
+  if (jobId) await loadJob();
+}
+$("#jobSel").onchange = (e) => { jobId = e.target.value; loadJob(); };
+
+// Job ----------------------------------------------------------------------------------------------
+async function loadJob() {
+  JOB = await (await fetch("/api/job/" + encodeURIComponent(jobId))).json();
+  const j = JOB.job || {};
+  $("#gate").innerHTML = j.gate ? `<b class="gate-${j.gate}">nível ${esc(j.gate)}</b>` : "";
+  const est = j.estimate && j.estimate.tokens;
+  $("#tokens").textContent = `tokens ${j.tokensSpent || 0}` + (est ? ` de ${est.low}–${est.high} estimados` : "") + (j.paused ? " · PAUSADO" : "");
+  renderActivity(j); setupPlayer(); renderTracks(); renderTranscript(); renderReview(); renderVersions();
+}
+
+function renderActivity(j) {
+  const st = j.stages || {};
+  let h = '<div class="stages">' + Object.entries(st).map(([k, v]) => `<span>${esc(k)}</span><span class="st-${v.status}">${esc(v.status)}</span>`).join("") + "</div>";
+  const led = (j.ledger || []).slice(-8).reverse();
+  if (led.length) h += "<table style='margin-top:8px'><tr><th>agente</th><th>etapa</th><th>tokens</th></tr>" +
+    led.map((e) => `<tr><td>${esc(e.agent)}</td><td>${esc(e.stage)}</td><td>${e.tokens}</td></tr>`).join("") + "</table>";
+  $("#activity").innerHTML = h;
+}
+
+function setupPlayer() {
+  const tl = JOB.timeline; P.tl = tl;
+  const vid = $("#vid");
+  if (!tl) { vid.removeAttribute("src"); $("#tlv").textContent = "(sem timeline)"; return; }
+  const [n, d] = tl.project.fps.split("/").map(Number); P.rate = n / d;
+  $("#tlv").textContent = `v${JOB.timelineVersions.slice(-1)[0]} · ${tl.project.format} · ${tl.project.platform || ""}`;
+  const st = $("#stage"); st.style.aspectRatio = `${tl.project.width} / ${tl.project.height}`;
+  st.style.width = tl.project.width > tl.project.height ? "100%" : "min(100%, 360px)";
+  const main = tl.tracks.find((t) => t.kind === "video");
+  P.clips = (main ? main.clips : []).slice().sort((a, b) => a.at - b.at);
+  const src = P.clips[0] && JOB.sources[P.clips[0].source];
+  if (src && src.proxy && vid.dataset.src !== src.proxy) { vid.src = ws(src.proxy); vid.dataset.src = src.proxy; }
+  // Motion layers rendered so far: <clip id>.<hash>.webm
+  st.querySelectorAll("video.motion").forEach((m) => m.remove()); P.motion = {};
+  for (const t of tl.tracks.filter((t) => t.kind === "motion")) for (const c of t.clips) {
+    const f = JOB.motion.find((p) => p.split("/").pop().startsWith(c.id + "."));
+    if (f) { const m = document.createElement("video"); m.className = "motion"; m.src = ws(f); m.muted = true; m.style.display = "none"; st.appendChild(m); P.motion[c.id] = {el: m, clip: c}; }
+  }
+  P.idx = 0; seekTl(0);
+}
+
+function clipAt(t) { const f = Math.round(t * P.rate);
+  return P.clips.findIndex((c) => f >= c.at && f < c.at + (c.out - c.in)); }
+function seekTl(t) {
+  const i = Math.max(0, clipAt(t)); const c = P.clips[i]; if (!c) return;
+  P.idx = i; P.t = t; const v = $("#vid"); v.currentTime = c.in / P.rate + (t - c.at / P.rate);
+  paint();
+}
+function tick() {
+  const v = $("#vid"); const c = P.clips[P.idx];
+  if (c && P.playing) {
+    const end = c.out / P.rate;
+    if (v.currentTime >= end - 0.5 / P.rate) {
+      if (P.idx + 1 < P.clips.length) { P.idx++; v.currentTime = P.clips[P.idx].in / P.rate; }
+      else { P.playing = false; v.pause(); $("#play").textContent = "▶"; }
+    }
+    const cc = P.clips[P.idx]; P.t = cc.at / P.rate + (v.currentTime - cc.in / P.rate);
+  }
+  paint(); requestAnimationFrame(tick);
+}
+function ease(name, p) { return name === "ease-in" ? p * p : name === "ease-out" ? 1 - (1 - p) * (1 - p) :
+  name === "ease-in-out" || (name || "").startsWith("cubic") ? p * p * (3 - 2 * p) : name === "hold" ? 0 : p; }
+function camera(c, rel) {
+  const k = c.camera || []; if (!k.length) return {z: 1, x: .5, y: .5};
+  const f = rel * P.rate; if (f <= k[0].at) return {z: k[0].zoom, x: k[0].x ?? .5, y: k[0].y ?? .5};
+  for (let i = 0; i < k.length - 1; i++) if (f < k[i + 1].at) { const p = ease(k[i + 1].ease, (f - k[i].at) / (k[i + 1].at - k[i].at));
+    const L = (a, b) => a + (b - a) * p; return {z: L(k[i].zoom, k[i + 1].zoom), x: L(k[i].x ?? .5, k[i + 1].x ?? .5), y: L(k[i].y ?? .5, k[i + 1].y ?? .5)}; }
+  const l = k[k.length - 1]; return {z: l.zoom, x: l.x ?? .5, y: l.y ?? .5};
+}
+function paint() {
+  if (!P.tl) return; const c = P.clips[P.idx]; const v = $("#vid");
+  $("#tc").textContent = fmt(P.t);
+  if (c) { const rel = P.t - c.at / P.rate; const cam = camera(c, rel);
+    const rx = c.reframe && c.reframe.mode === "fixed" ? c.reframe.x : .5;
+    v.style.objectPosition = `${(rx * 100).toFixed(1)}% 50%`;
+    v.style.transformOrigin = `${cam.x * 100}% ${cam.y * 100}%`; v.style.transform = `scale(${cam.z})`; }
+  // captions
+  const capT = P.tl.tracks.find((t) => t.kind === "caption"); const f = Math.round(P.t * P.rate); let html = "";
+  if (capT) { const b = capT.blocks.find((b) => f >= b.at && f < b.at + b.duration);
+    if (b) { const words = b.words || []; const rel = f - b.at; const act = words.findIndex((w, i) => rel >= w.at && (i + 1 >= words.length || rel < words[i + 1].at));
+      let k = 0; html = b.lines.map((line) => line.split(" ").map((w) => { const s = k === act ? `<span class="hl">${esc(w)}</span>` : esc(w); k++; return s; }).join(" ")).join("<br>"); } }
+  const cb = JOB.captionBox; const capEl = $("#cap");
+  if (cb) { capEl.style.left = (cb[0] * 100) + "%"; capEl.style.width = (cb[2] * 100) + "%"; capEl.style.right = "auto";
+    capEl.style.bottom = ((1 - cb[1] - cb[3]) * 100) + "%"; }
+  capEl.innerHTML = html;
+  // motion overlays
+  for (const {el, clip} of Object.values(P.motion)) { const s = clip.at / P.rate, e = s + clip.duration / P.rate;
+    const on = P.t >= s && P.t < e; el.style.display = on ? "block" : "none";
+    if (on) { const want = P.t - s; if (Math.abs(el.currentTime - want) > 0.15) el.currentTime = want; if (P.playing && el.paused) el.play().catch(() => {}); if (!P.playing) el.pause(); } else el.pause(); }
+  const ph = $("#tracks .playhead"); if (ph) ph.style.left = `calc(64px + (100% - 64px) * ${P.t / totalS()})`;
+  document.querySelectorAll("#tx span.now").forEach((s) => s.classList.remove("now"));
+}
+function totalS() { const last = P.clips[P.clips.length - 1]; return last ? (last.at + last.out - last.in) / P.rate : 1; }
+$("#play").onclick = () => { const v = $("#vid"); P.playing = !P.playing; $("#play").textContent = P.playing ? "❚❚" : "▶";
+  if (P.playing) { if (P.t >= totalS() - 0.05) seekTl(0); v.play(); } else v.pause(); };
+$("#sound").onchange = (e) => { $("#vid").muted = !e.target.checked; };
+
+function renderTracks() {
+  const box = $("#tracks"); const tl = P.tl; if (!tl) { box.innerHTML = '<div class="empty">Sem timeline ainda.</div>'; return; }
+  const T = totalS(); let h = "";
+  for (const t of tl.tracks) {
+    const items = t.clips || t.blocks || [];
+    h += `<div class="track"><label>${esc(t.kind)}</label>` + items.map((c) => {
+      const len = c.duration ?? (c.out - c.in); const l = c.at / P.rate / T * 100, w = Math.max(.3, len / P.rate / T * 100);
+      const name = c.template || (c.lines ? c.lines.join(" ") : c.id);
+      const keys = (c.camera || []).map((k) => `<span class="marker" style="left:${(k.at / len * 100).toFixed(1)}%"></span>`).join("");
+      return `<div class="clip k-${t.kind}" style="left:${l}%;width:${w}%" title="${esc(name)}" data-at="${c.at}">${esc(name)}${keys}</div>`;
+    }).join("") + "</div>";
+  }
+  box.innerHTML = h + '<div class="playhead"></div>';
+  box.querySelectorAll(".clip").forEach((el) => el.onclick = () => seekTl(+el.dataset.at / P.rate));
+}
+
+function renderTranscript() {
+  const box = $("#tx"); const tx = JOB.transcripts.s1; if (!tx) { box.innerHTML = '<div class="empty">Sem transcrição.</div>'; return; }
+  const kept = P.clips.map((c) => [c.in / P.rate, c.out / P.rate]);
+  const isKept = (w) => kept.some(([a, b]) => (w.start + w.end) / 2 >= a && (w.start + w.end) / 2 < b);
+  box.innerHTML = tx.segments.map((s) => `<p>${s.words.map((w) => `<span class="${isKept(w) ? "" : "cut"}" data-s="${w.start}">${esc(w.text)}</span>`).join(" ")}</p>`).join("");
+  box.querySelectorAll("span").forEach((el) => el.onclick = () => { const src = +el.dataset.s;
+    const c = P.clips.find((c) => src >= c.in / P.rate && src < c.out / P.rate); if (c) seekTl(c.at / P.rate + src - c.in / P.rate); });
+}
+
+function renderReview() {
+  const items = []; for (const [name, r] of Object.entries(JOB.reviews || {})) {
+    for (const it of (r && r.items) || []) if (!it.ok || it.status === "fail") items.push({...it, file: name}); }
+  $("#review").innerHTML = items.length ? items.map((i) => `<div class="sev-${i.severity}" data-at="${esc(i.at || "")}">${esc(i.severity)} · ${esc(i.check || i.rule)}: ${esc(i.message)} ${i.at ? "@ " + esc(i.at) : ""} ${i.owner ? "→ " + esc(i.owner) : ""}</div>`).join("") : '<div class="empty">Nenhum apontamento.</div>';
+  $("#review").querySelectorAll("div[data-at]").forEach((el) => el.onclick = () => { const m = /(\d+):(\d+):(\d+)\.(\d+)/.exec(el.dataset.at); if (m) seekTl(+m[1] * 3600 + +m[2] * 60 + +m[3] + +m[4] / 1000); });
+  $("#sheets").innerHTML = (JOB.sheets || []).slice(-3).map((s) => `<a href="${ws(s)}" target="_blank"><img src="${ws(s)}" style="width:100%;margin-top:8px;border-radius:4px"></a>`).join("");
+}
+
+function renderVersions() {
+  const vs = (JOB.job.versions || []).map((v) => v.file); const prev = JOB.previews || [];
+  const all = [...prev, ...vs];
+  if (!all.length) { $("#versions").innerHTML = '<div class="empty">Nada renderizado ainda.</div>'; return; }
+  const opts = all.map((f) => `<option value="${esc(f)}">${esc(f.split("/").pop())}</option>`).join("");
+  $("#versions").innerHTML = `<div class="cmp"><div><select id="va">${opts}</select><video id="cva" controls src="${ws(all[0])}"></video></div>
+    <div><select id="vb">${opts}</select><video id="cvb" controls src="${ws(all[all.length - 1])}"></video></div></div>`;
+  $("#vb").value = all[all.length - 1];
+  $("#va").onchange = (e) => $("#cva").src = ws(e.target.value); $("#vb").onchange = (e) => $("#cvb").src = ws(e.target.value);
+}
+
+// Library ------------------------------------------------------------------------------------------
+function renderLib() {
+  if (!LIB) return; const box = $("#lib");
+  if (libTab === "inputs") {
+    box.innerHTML = LIB.inputs.length ? LIB.inputs.map((p) => `<div class="panel"><h3>${esc(p.name)} · ${esc(p.mode)}</h3>
+      ${p.problems.map((x) => `<div class="alert error">${esc(x)}</div>`).join("")}
+      ${p.videos.map((v) => `<video controls preload="metadata" src="${ws(v)}" style="max-width:100%;max-height:320px;background:#000;border-radius:6px"></video><div class="ro">${esc(v)}</div>`).join("")}
+      ${[...p.subtitles, ...p.scripts].map((f) => /\.(srt|vtt|ass|txt|md)$/i.test(f) ? `<details><summary>${esc(f)}</summary><pre class="text" data-src="${esc(f)}">carregando…</pre></details>` : `<div class="ro">${esc(f)} (abra no editor de texto)</div>`).join("")}
+    </div>`).join("") : '<div class="empty">Coloque vídeos, legendas ou roteiros em workspace/input/.</div>';
+    box.querySelectorAll("details").forEach((d) => d.ontoggle = async () => { const pre = d.querySelector("pre"); if (d.open && pre.textContent === "carregando…") pre.textContent = await (await fetch(ws(pre.dataset.src))).text(); });
+  } else if (libTab === "assets") {
+    const a = LIB.assets;
+    box.innerHTML = `<div class="ro" style="margin-bottom:8px">${a.count} assets · ${a.alerts} alerta(s) · rode <code>visier assets scan</code> para atualizar</div><div class="cards">` +
+      (a.assets || []).map((x) => `<div class="card"><div class="thumb ${x.folder.startsWith("overlays") || x.folder.startsWith("marca") ? "checker" : ""}" style="${x.thumb ? `background-image:url('${ws(x.thumb)}')` : ""}"></div>
+      <b>${esc(x.path.split("/").pop())}</b><div class="ro">${esc(x.folder)} · ${esc(x.kind)}${x.info.width ? ` · ${x.info.width}×${x.info.height}` : ""}${x.info.duration ? ` · ${(+x.info.duration).toFixed(1)}s` : ""}</div>
+      <div class="ro">licença: ${esc(x.license || "—")}</div>${x.alerts.map((al) => `<div class="alert ${al.severity}">${esc(al.message)}</div>`).join("")}</div>`).join("") + "</div>";
+  } else if (libTab === "templates") {
+    box.innerHTML = '<div class="cards">' + LIB.templates.map((t) => `<div class="card">${t.preview ? `<video class="checker" src="${t.preview}" muted loop autoplay playsinline style="width:100%;border-radius:4px"></video>` : '<div class="thumb checker"></div>'}
+      <b>${esc(t.name)}</b><div class="ro">${esc(t.id)} · ${esc(t.category)}</div><div class="ro">slots: ${esc(t.slots.join(", "))}</div><div class="ro">${esc(t.engines.join(" / "))}</div></div>`).join("") + "</div>";
+  } else {
+    box.innerHTML = LIB.outputs.length ? LIB.outputs.map((o) => `<div class="panel"><h3>${esc(o.path)}</h3><video controls preload="metadata" src="${ws(o.path)}" style="max-width:100%;max-height:360px;background:#000;border-radius:6px"></video>
+      ${o.manifest ? `<div class="ro">timeline v${o.manifest.timelineVersion} · ${esc(o.manifest.encoder)} · ${o.manifest.duration}s · loudness alvo ${o.manifest.loudnessTarget} LUFS${o.manifest.unlicensed.length ? ` · <span class="alert">sem licença: ${esc(o.manifest.unlicensed.join(", "))}</span>` : ""}</div>` : ""}</div>`).join("") : '<div class="empty">Nenhuma saída ainda.</div>';
+  }
+}
+
+// Search -------------------------------------------------------------------------------------------
+let qTimer = null;
+$("#q").oninput = (e) => { clearTimeout(qTimer); qTimer = setTimeout(async () => {
+  const q = e.target.value; if (q.length < 2) return; show("search");
+  const hits = await (await fetch("/api/search?q=" + encodeURIComponent(q))).json();
+  $("#results").innerHTML = hits.length ? hits.map((h) => h.kind === "transcript"
+    ? `<div data-job="${esc(h.job)}" data-t="${h.start}">${esc(h.job)} · ${fmt(h.start)} · ${esc(h.text)}</div>`
+    : `<div>${esc(h.path)}:${h.line} · ${esc(h.text)}</div>`).join("") : '<div class="empty">Nada encontrado.</div>';
+  $("#results").querySelectorAll("div[data-job]").forEach((el) => el.onclick = async () => {
+    jobId = el.dataset.job; $("#jobSel").value = jobId; await loadJob(); show("job"); const src = +el.dataset.t;
+    const c = P.clips.find((c) => src >= c.in / P.rate && src < c.out / P.rate); seekTl(c ? c.at / P.rate + src - c.in / P.rate : 0); });
+}, 250); };
+
+// Live updates -------------------------------------------------------------------------------------
+const es = new EventSource("/api/events"); let first = true;
+es.addEventListener("change", () => { if (first) { first = false; return; } const t = P.t; load().then(() => { if (P.tl) seekTl(Math.min(t, totalS())); }); });
+load(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>

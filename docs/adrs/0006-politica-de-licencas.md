@@ -1,6 +1,6 @@
 # ADR 0006: Política de licenças
 
-Status: proposto · Data: 01/12/2026
+Status: aceito · Data: 01/12/2026
 
 ## Decisão
 

@@ -1,0 +1,15 @@
+{
+  "platform": "reels",
+  "hardwareProfile": "auto",
+  "animationEngine": "auto",
+  "gates": {
+    "green": {"maxInputMinutes": 15, "maxTokens": 100000},
+    "yellow": {"maxInputMinutes": 120, "maxTokens": 400000},
+    "pauseWhenOverEstimate": 0.3
+  },
+  "humanGates": {"afterDirection": false, "afterScript": false, "afterPreview": true},
+  "maxReviewRounds": 2,
+  "transcription": {"model": "auto", "language": "auto"},
+  "pricing": null,
+  "integrations": {"pexels": false, "pixabay": false}
+}

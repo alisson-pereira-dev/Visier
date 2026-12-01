@@ -2,21 +2,80 @@
 
 **An open-source video editing team for your coding agent.**
 
-Visier turns Claude Code into a video production crew: a producer that orchestrates specialized agents (director, scriptwriter, editor, motion designer, art director, reviewer and more), backed by deeply researched skills and an optimized local engine built on FFmpeg, faster-whisper and HyperFrames.
+Visier turns Claude Code into a video production crew: a Producer that orchestrates 13 specialised agents (director, art director, scriptwriter, editor, motion designer, caption designer, sound designer, B-roll curator, reviewer and more), backed by researched skills and a local engine built on FFmpeg, faster-whisper and HyperFrames.
 
-Drop raw footage, subtitles or scripts into `workspace/input/`. Get edited, captioned, animated videos in `workspace/output/`. On an ordinary PC.
+Drop raw footage, subtitles or scripts into `workspace/input/`. Get edited, captioned, animated videos in `workspace/output/`. On an ordinary PC, with no cloud and no extra cost.
 
-> Status: planning. See [docs/PRD.md](docs/PRD.md). Portuguese: [README.pt-BR.md](README.pt-BR.md).
+Portuguese: [README.pt-BR.md](README.pt-BR.md) · Quick start in Portuguese: [docs/pt-BR/guia-rapido.md](docs/pt-BR/guia-rapido.md)
 
-## Principles
+## What it does
 
-- **Agents plan, the engine executes.** Every edit is a validated `timeline.json`, never raw FFmpeg written by an LLM.
-- **Estimate before you spend.** Time, tokens and disk are shown before any large job. An 8-hour livestream asks for confirmation.
-- **The LLM never watches the video.** It reads compact transcripts and contact sheets; heavy work runs locally for free.
-- **Layout by grid, not by guess.** Text goes into named layout slots; the engine computes safe, readable positions.
-- **Everything is reviewed.** A reviewer agent checks technical and narrative quality with evidence.
-- **Truly open core.** MIT, with permissive dependencies only. Proprietary-licensed libraries stay optional.
+- **Cuts spoken video**: silence and filler removal, word-safe cuts, best take from a script, rhythm profiles.
+- **Reframes** 16:9 to 9:16 following the speaker's face; punch-ins and Ken Burns moves with keyframes and easing.
+- **Captions** from the transcript through the cuts: five presets including karaoke and word highlight; SRT/VTT export.
+- **Motion graphics** from 10 templates (lower thirds, titles, callouts, counters, charts, end screens...) rendered by HyperFrames with Anime.js or GSAP, always following your brand kit.
+- **Layout by grid**: text goes into named slots; the engine keeps it inside safe areas, away from platform UI and faces, and refuses text that would not fit.
+- **Audio**: two-pass loudness to the platform target, music ducking under speech, clean cuts.
+- **Estimates before spending**: time, tokens and disk for every job, with green/yellow/red gates. An 8-hour livestream asks first and offers a zero-token local pass.
+- **Review with evidence**: automatic QA (loudness, black frames, layout, captions, licences) plus a reviewer agent with a narrative checklist.
+- **Visier Studio**: a light local web viewer to watch the edit, the timeline, the transcript with cuts struck through, the team's activity, and to browse videos, assets, templates and outputs.
 
-## License
+## Install
 
-MIT. Third-party tools keep their own licenses. FFmpeg is installed from your system package manager, not bundled.
+Requirements: Python 3.11+, FFmpeg (with libx264, libass, libvpx). Node.js 22+ for motion graphics.
+
+```bash
+# macOS / Linux
+sh install.sh my-channel
+# Windows (PowerShell)
+.\install.ps1 -Project my-channel
+```
+
+Or manually: `pipx install "visier[full]"`, then `visier install` and `visier doctor` inside your project folder.
+
+## Use
+
+Open Claude Code in the project folder:
+
+```
+/estimate aula          time, tokens and disk first
+/reels aula             full edit for Instagram Reels
+/clipes 10 live         ten clips from a long recording
+/legendas <job> karaoke change the caption style
+/revisar <job>          technical and narrative review
+/exportar <job> tiktok  final render
+```
+
+Watch it with `visier studio`. Everything also works without an agent: `visier --help`.
+
+## How it works
+
+```
+input/ ──► visier estimate ──► gate ──► visier ingest (local, 0 tokens)
+       ──► agents decide (direction, script, edit, captions, motion, sound)
+       ──► timeline.json (validated) ──► preview ──► reviewer ──► final ──► output/
+```
+
+Agents never write FFmpeg commands or pixel coordinates. They write a timeline; the engine renders it with one FFmpeg pass and composites HyperFrames layers with alpha.
+
+## Project layout
+
+| Path | Contents |
+| --- | --- |
+| `engine/visier/` | Python engine and the `visier` CLI |
+| `.claude/agents`, `.claude/commands`, `.claude/skills` | 13 agents, 28 slash commands, 18 skills |
+| `templates/` | motion templates (HyperFrames, Anime.js and GSAP) |
+| `motion/` | pinned motion runtime |
+| `presets/` | platforms, captions, layout, rhythm, fillers |
+| `studio/` | Visier Studio front end |
+| `schemas/` | `timeline.schema.json` |
+| `docs/` | PRD, specs, ADRs, layout system, assets guide, skills survey |
+| `tests/` | unit, end-to-end and motion tests (media generated by FFmpeg) |
+
+## Status
+
+Version 0.1.0, MVP. Tested on Linux with FFmpeg 6.1, Python 3.13 and Node 22. See `docs/REPORT-0.1.md` for what was verified and what was not.
+
+## Licence
+
+MIT. Third-party tools keep their own licences: FFmpeg is installed from your system package manager, not bundled; GSAP is free but not open source and is optional (Anime.js, MIT, is the default); HyperFrames is Apache 2.0.

@@ -1,6 +1,6 @@
 # Spec 009: Sistema de layout
 
-Status: planejada · ADRs: 0009
+Status: implementada (MVP 0.1) · ADRs: 0009
 
 ## Objetivo
 
@@ -54,3 +54,7 @@ Formato e resolução, plataforma de destino, grid do formato, escala de espaça
 ## Questões abertas
 
 - Números iniciais de áreas seguras por plataforma (pesquisa nas documentações oficiais; mudam com frequência).
+
+## Implementação (0.1)
+
+Implementada em `layout.py` e `docs/layout-system.md`: slots, grid, áreas seguras, zonas de interface, faces, escala tipográfica com redução até o mínimo legível, colisões entre legendas e gráficos (validador) e checagem de layout no QA. Contraste: a função WCAG existe; a medição sobre o vídeo real frame a frame fica para a fase 2.

@@ -1,6 +1,6 @@
 # ADR 0005: GSAP e Anime.js, com escolha por projeto
 
-Status: proposto · Data: 01/12/2026
+Status: aceito · Data: 01/12/2026
 
 ## Contexto
 

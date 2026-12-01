@@ -1,6 +1,6 @@
 # ADR 0008: Estimativa e portões de confirmação
 
-Status: proposto · Data: 01/12/2026
+Status: aceito · Data: 01/12/2026
 
 ## Decisão
 

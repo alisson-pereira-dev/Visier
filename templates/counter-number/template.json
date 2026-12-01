@@ -1,0 +1,77 @@
+{
+  "id": "counter-number",
+  "name": "Number counter",
+  "category": "counter",
+  "version": "1.0.0",
+  "author": "Visier contributors",
+  "license": "MIT",
+  "description": "Animated number counting up to a value, with prefix, suffix and label. For statistics.",
+  "engines": [
+    "animejs",
+    "gsap"
+  ],
+  "formats": [
+    "9:16",
+    "4:5",
+    "1:1",
+    "16:9"
+  ],
+  "slots": [
+    "title-center",
+    "callout-left",
+    "callout-right"
+  ],
+  "duration": {
+    "min": 1.5,
+    "max": 8.0
+  },
+  "maxLines": 2,
+  "layoutText": [
+    "label"
+  ],
+  "params": {
+    "from": {
+      "type": "number",
+      "default": 0,
+      "min": -1000000000000.0,
+      "max": 1000000000000.0
+    },
+    "to": {
+      "type": "number",
+      "required": true,
+      "min": -1000000000000.0,
+      "max": 1000000000000.0
+    },
+    "decimals": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 3
+    },
+    "prefix": {
+      "type": "text",
+      "maxChars": 4,
+      "default": ""
+    },
+    "suffix": {
+      "type": "text",
+      "maxChars": 6,
+      "default": ""
+    },
+    "label": {
+      "type": "text",
+      "maxChars": 32
+    },
+    "locale": {
+      "type": "text",
+      "maxChars": 12,
+      "default": "pt-BR",
+      "help": "Number format, e.g. pt-BR, en-US"
+    },
+    "accent": {
+      "type": "color",
+      "default": "brand.secondary"
+    }
+  },
+  "renderCostSecondsPerSecond": 4.5
+}

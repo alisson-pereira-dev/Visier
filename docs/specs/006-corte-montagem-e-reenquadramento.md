@@ -1,6 +1,6 @@
 # Spec 006: Corte, montagem e reenquadramento
 
-Status: planejada · ADRs: 0003, 0009
+Status: implementada (MVP 0.1) · ADRs: 0003, 0009
 
 ## Objetivo
 
@@ -43,3 +43,7 @@ Definir as operações de edição do footage que o Editor expressa na timeline 
 
 - Usar o auto-editor como dependência ou reimplementar a lógica de silêncio no motor (avaliação na spec 015).
 - Diarização no MVP ou na fase 2.
+
+## Implementação (0.1)
+
+Implementada em `edit.py` e `render.py`: silêncio por perfil de ritmo, vícios e repetições, edição por ids da transcrição, melhor tomada, cortes ajustados a palavras, reenquadramento por rosto suavizado, keyframes de câmera com easing, B-roll e PiP. Cortes em cruzamento por zero foram substituídos por micro-crossfade em cada corte.

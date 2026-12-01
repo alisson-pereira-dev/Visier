@@ -1,6 +1,6 @@
 # Spec 001: Workspace e entradas
 
-Status: planejada · ADRs: 0012, 0013
+Status: implementada (MVP 0.1) · ADRs: 0012, 0013
 
 ## Objetivo
 
@@ -70,3 +70,7 @@ Importação direta de plataformas (YouTube, Twitch). O usuário baixa o arquivo
 ## Questões abertas
 
 - Convenção exata de sufixos para roteiro (`.roteiro.md`, `.script.md` ou ambos).
+
+## Implementação (0.1)
+
+Implementada em `engine/visier/workspace.py` e `job.py`. Agrupamento por subpasta e por nome base, modos, perguntas em caso de ambiguidade (`problems`), job reaproveitado pelo mesmo material. O catálogo e índices ficam em `workspace/.visier/`; perfis em `workspace/profiles/`. Convenção de roteiro aceita: `.roteiro.*` e `.script.*`.

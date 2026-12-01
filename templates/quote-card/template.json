@@ -1,0 +1,47 @@
+{
+  "id": "quote-card",
+  "name": "Quote card",
+  "category": "kinetic-text",
+  "version": "1.0.0",
+  "author": "Visier contributors",
+  "license": "MIT",
+  "description": "A memorable line from the video set in large type, word by word, with the speaker's name.",
+  "engines": [
+    "animejs",
+    "gsap"
+  ],
+  "formats": [
+    "9:16",
+    "4:5",
+    "1:1",
+    "16:9"
+  ],
+  "slots": [
+    "fullscreen-card",
+    "title-center"
+  ],
+  "duration": {
+    "min": 2.5,
+    "max": 10.0
+  },
+  "maxLines": 4,
+  "layoutText": [
+    "quote"
+  ],
+  "params": {
+    "quote": {
+      "type": "text",
+      "maxChars": 120,
+      "required": true
+    },
+    "author": {
+      "type": "text",
+      "maxChars": 40
+    },
+    "accent": {
+      "type": "color",
+      "default": "brand.secondary"
+    }
+  },
+  "renderCostSecondsPerSecond": 4.5
+}

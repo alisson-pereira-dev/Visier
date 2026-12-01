@@ -1,0 +1,30 @@
+{
+  "label": "YouTube",
+  "format": "16:9",
+  "width": 1920,
+  "height": 1080,
+  "fps": "30/1",
+  "maxSeconds": null,
+  "audio": {
+    "loudness": -14,
+    "truePeak": -1.0,
+    "source": "YouTube playback reference -14 LUFS since 2019 (productionadvice.co.uk/youtube-loudness). Other platforms do not publish a target; -14 LUFS is common practice."
+  },
+  "safeZones": {
+    "source": "EBU R95 / ITU-R BT.1848: graphics safe margin 5% per side",
+    "quality": "standard",
+    "reference": [
+      1920,
+      1080
+    ],
+    "blocked": []
+  },
+  "id": "youtube",
+  "video": {
+    "codec": "h264",
+    "crf": 20,
+    "preset": "veryfast",
+    "pixFmt": "yuv420p",
+    "maxBitrate": "16M"
+  }
+}

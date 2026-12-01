@@ -29,3 +29,4 @@ Thumbs.db
 workspace/.visier/
 workspace/profiles/*
 !workspace/profiles/.gitkeep
+.ruff_cache/

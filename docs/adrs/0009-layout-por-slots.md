@@ -1,6 +1,6 @@
 # ADR 0009: Layout por slots nomeados
 
-Status: proposto · Data: 01/12/2026
+Status: aceito · Data: 01/12/2026
 
 ## Contexto
 

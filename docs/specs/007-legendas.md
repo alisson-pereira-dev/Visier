@@ -1,6 +1,6 @@
 # Spec 007: Legendas
 
-Status: planejada · ADRs: 0002, 0009
+Status: implementada (MVP 0.1) · ADRs: 0002, 0009
 
 ## Objetivo
 
@@ -34,3 +34,7 @@ Legendas legíveis, bonitas e corretas, rápidas de renderizar em qualquer PC.
 ## Questões abertas
 
 - Os valores exatos (caracteres por linha, tempo de leitura) saem da pesquisa de `craft-captions`, com base nos guias da Netflix e da BBC adaptados para vídeo vertical.
+
+## Implementação (0.1)
+
+Implementada em `captions.py` com 5 presets (`presets/captions/`), karaokê, destaque de palavra e de palavra-chave, SRT e VTT. Legendas premium (HyperFrames) ficam para a fase 2.

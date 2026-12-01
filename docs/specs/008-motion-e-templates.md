@@ -1,6 +1,6 @@
 # Spec 008: Motion graphics e templates
 
-Status: planejada · ADRs: 0002, 0005, 0009
+Status: implementada (MVP 0.1) · ADRs: 0002, 0005, 0009
 
 ## Objetivo
 
@@ -45,3 +45,7 @@ Lower thirds, títulos e aberturas, transições, call-outs e setas, contadores 
 
 - Suporte a canal alpha na saída da HyperFrames (ADR 0002).
 - Formato de distribuição do catálogo comunitário (repositório separado ou pasta no principal).
+
+## Implementação (0.1)
+
+Implementada em `motion.py`, `motion/` e `templates/` (10 templates, cada um com versões Anime.js e GSAP, `preview.mp4` e README). Saída com alpha confirmada. Ainda não há template de Lottie nem de legenda premium.

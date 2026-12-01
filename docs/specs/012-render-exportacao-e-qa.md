@@ -1,6 +1,6 @@
 # Spec 012: Render, exportação e QA
 
-Status: planejada · ADRs: 0002, 0003, 0009
+Status: implementada (MVP 0.1) · ADRs: 0002, 0003, 0009
 
 ## Objetivo
 
@@ -44,3 +44,7 @@ O Revisor recebe o relatório automático, folhas de contato dos pontos marcados
 ## Questões abertas
 
 - Tolerâncias de qualidade dos encoders de hardware (alguns produzem resultado pior em bitrate baixo); definir por benchmark.
+
+## Implementação (0.1)
+
+Implementada em `render.py` e `qa.py`: render de preview no proxy e final, encoder de hardware com fallback para x264, versões, manifesto, SRT/VTT, capítulos e QA com evidências.

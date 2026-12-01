@@ -1,0 +1,150 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": {
+    "title": "Exemplo",
+    "format": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "platform": "reels",
+    "animationEngine": "animejs"
+  },
+  "sources": {
+    "s1": {
+      "path": "input/aula.mp4",
+      "kind": "video"
+    },
+    "m1": {
+      "path": "assets/musica/trilha.wav",
+      "kind": "audio",
+      "license": "CC0"
+    }
+  },
+  "tracks": [
+    {
+      "id": "main",
+      "kind": "video",
+      "z": 0,
+      "clips": [
+        {
+          "id": "c001",
+          "source": "s1",
+          "in": 9,
+          "out": 60,
+          "at": 0,
+          "reframe": {
+            "mode": "face",
+            "smoothing": 0.85
+          },
+          "transcript": {
+            "firstWord": "s0001w001",
+            "lastWord": "s0001w004"
+          },
+          "provenance": {
+            "createdBy": "editor",
+            "reason": "gancho"
+          }
+        },
+        {
+          "id": "c002",
+          "source": "s1",
+          "in": 90,
+          "out": 150,
+          "at": 51,
+          "camera": [
+            {
+              "at": 0,
+              "zoom": 1.0
+            },
+            {
+              "at": 6,
+              "zoom": 1.2,
+              "ease": "hold"
+            },
+            {
+              "at": 30,
+              "zoom": 1.0,
+              "ease": "hold"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gfx",
+      "kind": "motion",
+      "z": 20,
+      "clips": [
+        {
+          "id": "lt1",
+          "template": "lower-third-slide",
+          "at": 5,
+          "duration": 60,
+          "slot": "lower-third-left",
+          "params": {
+            "title": "Maria Souza",
+            "subtitle": "Editora"
+          },
+          "x": 100
+        }
+      ]
+    },
+    {
+      "id": "captions",
+      "kind": "caption",
+      "z": 50,
+      "preset": "bold-highlight",
+      "slot": "caption-center",
+      "blocks": [
+        {
+          "id": "cap0001",
+          "at": 0,
+          "duration": 40,
+          "lines": [
+            "OLÁ PESSOAL"
+          ],
+          "words": [
+            {
+              "text": "OLÁ",
+              "at": 0,
+              "duration": 15
+            },
+            {
+              "text": "PESSOAL",
+              "at": 15,
+              "duration": 25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bed",
+      "kind": "music",
+      "duckUnderSpeech": true,
+      "clips": [
+        {
+          "id": "mus1",
+          "source": "m1",
+          "in": 0,
+          "out": 111,
+          "at": 0,
+          "volume": 0.4,
+          "fadeOut": 15
+        }
+      ]
+    }
+  ],
+  "audio": {
+    "loudness": -14,
+    "truePeak": -1,
+    "denoise": "light"
+  },
+  "markers": [
+    {
+      "at": 0,
+      "kind": "chapter",
+      "text": "Abertura"
+    }
+  ]
+}

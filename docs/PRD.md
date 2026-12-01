@@ -1,6 +1,6 @@
 # PRD: Visier
 
-Versão 0.1 · 01/12/2026 · Status: rascunho para aprovação
+Versão 0.1 · 01/12/2026 · Status: aprovado; MVP 0.1 implementado (ver `docs/REPORT-0.1.md`)
 
 ## 1. Visão geral
 

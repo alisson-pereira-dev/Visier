@@ -1,0 +1,51 @@
+{
+  "note": "Words removed when removeFillers is on. Lowercase, without accents. 'isolated' words are removed only when there is a pause of at least 150 ms on both sides, because they are often meaningful ('tipo', 'like'). Never list real words of the language here: in Portuguese 'um' is an article and 'e' is 'and'.",
+  "pt": {
+    "always": [
+      "ah",
+      "ahn",
+      "eh",
+      "hum",
+      "humm",
+      "hmm",
+      "uhm"
+    ],
+    "isolated": [
+      "tipo",
+      "entao",
+      "assim",
+      "bom",
+      "ne",
+      "sabe"
+    ]
+  },
+  "en": {
+    "always": [
+      "uh",
+      "um",
+      "uhm",
+      "erm",
+      "hmm"
+    ],
+    "isolated": [
+      "like",
+      "so",
+      "basically",
+      "actually",
+      "you know"
+    ]
+  },
+  "es": {
+    "always": [
+      "eh",
+      "em",
+      "este",
+      "mmm"
+    ],
+    "isolated": [
+      "o sea",
+      "bueno",
+      "pues"
+    ]
+  }
+}

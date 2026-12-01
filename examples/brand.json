@@ -1,0 +1,11 @@
+{
+  "colors": {
+    "primary": "#2563EB",
+    "secondary": "#F59E0B",
+    "text": "#FFFFFF",
+    "textOnPrimary": "#FFFFFF",
+    "surface": "#0F172A"
+  },
+  "fonts": {"title": "Inter", "body": "Inter"},
+  "radius": 0.012
+}

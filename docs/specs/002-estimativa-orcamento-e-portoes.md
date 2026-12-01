@@ -1,6 +1,6 @@
 # Spec 002: Estimativa, orçamento e portões
 
-Status: planejada · ADRs: 0007, 0008
+Status: implementada (MVP 0.1) · ADRs: 0007, 0008
 
 ## Objetivo
 
@@ -59,3 +59,7 @@ Ao fim de cada job, o estimado e o real são gravados em `~/.visier/history.json
 ## Questões abertas
 
 - Como obter o consumo real de tokens de cada subagente no Claude Code de forma confiável (estatísticas da sessão ou estimativa por tamanho de mensagem).
+
+## Implementação (0.1)
+
+Implementada em `estimate.py`, `machine.py` e `job.py` (`visier doctor`, `estimate`, `approve`, `tokens`, `resume`). Coeficientes iniciais documentados no código; calibração pela mediana do histórico. Em aberto: o Claude Code não expõe ao agente o consumo exato de cada subagente; o Produtor registra o uso informado pela sessão ou uma estimativa pelo tamanho do que foi lido e escrito.

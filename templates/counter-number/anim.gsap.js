@@ -1,0 +1,10 @@
+var X = visierApply(); var el = document.getElementById("num");
+var fmt = function (v) { var d = X.p("decimals") || 0; return (X.p("prefix")||"") + Number(v).toLocaleString(X.p("locale")||"pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d}) + (X.p("suffix")||""); };
+var o = {v: X.p("from") || 0}; el.textContent = fmt(o.v);
+var tl = gsap.timeline({paused:true});
+tl.fromTo("#wrap",{opacity:0,y:20},{opacity:1,y:0,duration:0.35,ease:"power2.out"},0);
+tl.fromTo(o,{v:X.p("from")||0},{v:X.p("to"),duration:Math.min(1.6,X.d*0.5),ease:"power2.out",onUpdate:function(){el.textContent=fmt(o.v);}},0.15);
+tl.to("#wrap",{opacity:0,duration:0.3},X.outAt(0.35));
+tl.set({}, {}, X.d);
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;

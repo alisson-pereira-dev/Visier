@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=__W__, height=__H__"/>
+<!--VISIER:HEAD-->
+<style>
+html,body{margin:0;background:transparent}
+#root{position:relative;width:__W__px;height:__H__px;overflow:hidden;background:transparent}
+.clip{position:absolute;inset:0}
+.box{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);display:flex;flex-direction:column;
+ justify-content:flex-end;align-items:var(--align);text-align:var(--text-align);box-sizing:border-box}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.box{justify-content:center}
+.title{font:900 var(--font-px)/1.1 var(--title-font);color:var(--c-text)}
+.line{width:calc(var(--unit)*6);height:calc(var(--unit)*0.5);background:var(--p-accent);margin:var(--unit) 0;border-radius:999px}
+.sub{font:600 calc(var(--font-px)*0.6)/1.25 var(--body-font);color:var(--c-text);opacity:.9}</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="__W__" data-height="__H__">
+<div id="scene" class="clip" data-start="0" data-duration="__DURATION__">
+<div class="shade" id="shade"></div><div class="box" id="box"><div class="title" id="title" data-param="title"></div>
+<div class="line" id="line"></div><div class="sub" id="sub" data-param="subtitle" data-if="subtitle"></div></div>
+</div>
+</div>
+<!--VISIER:SCRIPT-->
+</body>
+</html>

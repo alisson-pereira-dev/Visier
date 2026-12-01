@@ -1,0 +1,66 @@
+{
+  "label": "Instagram Reels",
+  "format": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "fps": "30/1",
+  "maxSeconds": 180,
+  "audio": {
+    "loudness": -14,
+    "truePeak": -1.0,
+    "source": "YouTube playback reference -14 LUFS since 2019 (productionadvice.co.uk/youtube-loudness). Other platforms do not publish a target; -14 LUFS is common practice."
+  },
+  "safeZones": {
+    "source": "Community guides (houseofmarketers.com): keep clear of top 14%, bottom 35%, sides 6%. No official Meta file found (checked 2026-12-01).",
+    "quality": "community",
+    "reference": [
+      1080,
+      1920
+    ],
+    "blocked": [
+      {
+        "name": "top-ui",
+        "x": 0,
+        "y": 0,
+        "w": 1080,
+        "h": 269
+      },
+      {
+        "name": "bottom-ui",
+        "x": 0,
+        "y": 1248,
+        "w": 1080,
+        "h": 672
+      },
+      {
+        "name": "left-margin",
+        "x": 0,
+        "y": 0,
+        "w": 65,
+        "h": 1920
+      },
+      {
+        "name": "right-margin",
+        "x": 1015,
+        "y": 0,
+        "w": 65,
+        "h": 1920
+      },
+      {
+        "name": "right-buttons",
+        "x": 855,
+        "y": 840,
+        "w": 160,
+        "h": 1080
+      }
+    ]
+  },
+  "id": "reels",
+  "video": {
+    "codec": "h264",
+    "crf": 20,
+    "preset": "veryfast",
+    "pixFmt": "yuv420p",
+    "maxBitrate": "12M"
+  }
+}

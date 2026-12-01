@@ -1,0 +1,56 @@
+{
+  "version": "1.0.0",
+  "checkedAt": "2026-12-01",
+  "safeAreas": {
+    "actionMargin": 0.035,
+    "graphicsMargin": 0.05,
+    "source": "EBU R95 (2016) and ITU-R BT.1848-1: action safe 3.5%, graphics safe 5% per side"
+  },
+  "spacingUnitOfHeight": 0.0125,
+  "typeScale": {
+    "note": "Sizes as a fraction of frame height; the minimum keeps text readable on a phone held at arm's length.",
+    "caption": 0.034,
+    "body": 0.03,
+    "subtitle": 0.04,
+    "title": 0.06,
+    "display": 0.085,
+    "minimum": 0.022
+  },
+  "maxFamiliesPerVideo": 2,
+  "maxSizesPerVideo": 3,
+  "contrast": {
+    "minRatio": 4.5,
+    "largeTextMinRatio": 3.0,
+    "source": "WCAG 2.2 SC 1.4.3 (contrast minimum)"
+  },
+  "flashes": {
+    "maxPerSecond": 3,
+    "source": "WCAG 2.2 SC 2.3.1 (three flashes or below threshold)"
+  },
+  "reading": {
+    "charsPerSecond": 17,
+    "minSeconds": 0.833,
+    "maxSeconds": 7.0,
+    "source": "Netflix Timed Text Style Guide: 17 cps for adult programs, 5/6 s minimum, 7 s maximum"
+  },
+  "maxSimultaneousAnimations": 2,
+  "faceMargin": 0.15,
+  "grid": {
+    "16:9": {
+      "columns": 12,
+      "gutterOfWidth": 0.0125
+    },
+    "1:1": {
+      "columns": 8,
+      "gutterOfWidth": 0.015
+    },
+    "4:5": {
+      "columns": 6,
+      "gutterOfWidth": 0.02
+    },
+    "9:16": {
+      "columns": 6,
+      "gutterOfWidth": 0.02
+    }
+  }
+}

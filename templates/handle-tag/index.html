@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=__W__, height=__H__"/>
+<!--VISIER:HEAD-->
+<style>
+html,body{margin:0;background:transparent}
+#root{position:relative;width:__W__px;height:__H__px;overflow:hidden;background:transparent}
+.clip{position:absolute;inset:0}
+.box{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);display:flex;flex-direction:column;
+ justify-content:flex-end;align-items:var(--align);text-align:var(--text-align);box-sizing:border-box}
+.box{justify-content:flex-start}
+.tag{display:inline-flex;align-items:center;gap:calc(var(--unit)*0.6);background:rgba(0,0,0,.45);color:var(--c-text);
+ border-radius:999px;padding:calc(var(--unit)*0.5) var(--unit);font:700 calc(var(--font-px)*0.8)/1 var(--body-font)}
+.dot{width:calc(var(--unit)*0.8);height:calc(var(--unit)*0.8);border-radius:50%;background:var(--p-accent)}</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="__W__" data-height="__H__">
+<div id="scene" class="clip" data-start="0" data-duration="__DURATION__">
+<div class="box"><div class="tag" id="tag"><span class="dot"></span><span data-param="handle"></span></div></div>
+</div>
+</div>
+<!--VISIER:SCRIPT-->
+</body>
+</html>

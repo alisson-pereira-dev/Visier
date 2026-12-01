@@ -1,0 +1,48 @@
+{
+  "id": "end-screen",
+  "name": "End screen",
+  "category": "end-screen",
+  "version": "1.0.0",
+  "author": "Visier contributors",
+  "license": "MIT",
+  "description": "Closing call to action with title and subtitle over a darkened frame.",
+  "engines": [
+    "animejs",
+    "gsap"
+  ],
+  "formats": [
+    "9:16",
+    "4:5",
+    "1:1",
+    "16:9"
+  ],
+  "slots": [
+    "endscreen-main"
+  ],
+  "duration": {
+    "min": 2.0,
+    "max": 10.0
+  },
+  "maxLines": 3,
+  "layoutText": [
+    "title",
+    "subtitle"
+  ],
+  "params": {
+    "title": {
+      "type": "text",
+      "maxChars": 40,
+      "required": true,
+      "help": "e.g. 'Follow for part 2'"
+    },
+    "subtitle": {
+      "type": "text",
+      "maxChars": 48
+    },
+    "accent": {
+      "type": "color",
+      "default": "brand.primary"
+    }
+  },
+  "renderCostSecondsPerSecond": 4.5
+}

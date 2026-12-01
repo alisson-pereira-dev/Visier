@@ -1,6 +1,6 @@
 # Spec 005: Equipe de agentes e orquestração
 
-Status: planejada · ADRs: 0004, 0007
+Status: implementada (MVP 0.1) · ADRs: 0004, 0007
 
 ## Objetivo
 
@@ -56,3 +56,7 @@ Correções possíveis: estender o trecho, reordenar, incluir uma ponte (outro t
 - Cada papel tem um arquivo em `.claude/agents/` com descrição, ferramentas permitidas e modelo.
 - Um job completo de teste passa por todos os papéis e produz todos os arquivos da tabela.
 - Uma reprovação simulada do Revisor volta ao agente correto e respeita o limite de rodadas.
+
+## Implementação (0.1)
+
+Implementada em `.claude/agents/` (13 subagentes), `CLAUDE.md` (Produtor) e skill `process-job`.

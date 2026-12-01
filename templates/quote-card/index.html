@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=__W__, height=__H__"/>
+<!--VISIER:HEAD-->
+<style>
+html,body{margin:0;background:transparent}
+#root{position:relative;width:__W__px;height:__H__px;overflow:hidden;background:transparent}
+.clip{position:absolute;inset:0}
+.box{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);display:flex;flex-direction:column;
+ justify-content:flex-end;align-items:var(--align);text-align:var(--text-align);box-sizing:border-box}
+.box{justify-content:center}
+.q{font:800 var(--font-px)/1.15 var(--title-font);color:var(--c-text);text-shadow:0 4px 24px rgba(0,0,0,.5)}
+.mark{font:900 calc(var(--font-px)*2)/0.6 var(--title-font);color:var(--p-accent)}
+.a{font:600 calc(var(--font-px)*0.5)/1.2 var(--body-font);color:var(--p-accent);margin-top:var(--unit)}</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="__W__" data-height="__H__">
+<div id="scene" class="clip" data-start="0" data-duration="__DURATION__">
+<div class="box"><div class="mark" id="mark">&ldquo;</div><div class="q" id="q" data-param="quote"></div>
+<div class="a" id="a" data-param="author" data-if="author"></div></div>
+</div>
+</div>
+<!--VISIER:SCRIPT-->
+</body>
+</html>

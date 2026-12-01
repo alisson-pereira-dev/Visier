@@ -2,21 +2,56 @@
 
 **Uma equipe de edição de vídeo open source para o seu agente de código.**
 
-O Visier transforma o Claude Code numa equipe de produção: um produtor que orquestra agentes especializados (diretor, roteirista, editor, motion designer, diretor de arte, revisor e outros), apoiados em skills pesquisadas a fundo e num motor local otimizado sobre FFmpeg, faster-whisper e HyperFrames.
+O Visier transforma o Claude Code numa equipe de produção: um Produtor que orquestra 13 agentes especializados (diretor, diretor de arte, roteirista, editor, motion designer, legendador, sonoplasta, curador de B-roll, revisor e outros), apoiados em skills pesquisadas e num motor local sobre FFmpeg, faster-whisper e HyperFrames.
 
-Coloque vídeos brutos, legendas ou roteiros em `workspace/input/`. Receba vídeos editados, legendados e animados em `workspace/output/`. Num PC comum.
+Coloque vídeos brutos, legendas ou roteiros em `workspace/input/`. Receba vídeos editados, legendados e animados em `workspace/output/`. Num PC comum, sem nuvem e sem custo extra.
 
-> Status: planejamento. Veja [docs/PRD.md](docs/PRD.md).
+Guia rápido: [docs/pt-BR/guia-rapido.md](docs/pt-BR/guia-rapido.md) · Guia de assets: [docs/pt-BR/guia-de-assets.md](docs/pt-BR/guia-de-assets.md)
 
-## Princípios
+## O que ele faz
 
-- **Os agentes planejam, o motor executa.** Toda edição é uma `timeline.json` validada, nunca FFmpeg cru escrito por um LLM.
-- **Estimar antes de gastar.** Tempo, tokens e disco aparecem antes de qualquer job grande. Uma live de 8 horas pede confirmação.
-- **O LLM nunca assiste ao vídeo.** Ele lê transcrições compactas e folhas de contato; o trabalho pesado roda localmente e de graça.
-- **Layout por grid, não por palpite.** O texto vai para slots nomeados; o motor calcula posições seguras e legíveis.
-- **Tudo é revisado.** Um agente revisor confere a qualidade técnica e narrativa com evidências.
-- **Núcleo realmente aberto.** MIT, só com dependências permissivas. Bibliotecas com licença proprietária ficam opcionais.
+- **Corta vídeo falado**: remove silêncios e vícios, corta sem quebrar palavras, escolhe a melhor tomada a partir do roteiro, com perfis de ritmo.
+- **Reenquadra** de 16:9 para 9:16 seguindo o rosto; punch-ins e movimentos Ken Burns com keyframes e easing.
+- **Legendas** a partir da transcrição, já respeitando os cortes: cinco estilos, incluindo karaokê e destaque de palavra; exporta SRT e VTT.
+- **Motion graphics** com 10 templates (lower thirds, títulos, callouts, contadores, gráficos, telas finais...) renderizados pela HyperFrames com Anime.js ou GSAP, sempre na identidade da sua marca.
+- **Diagramação por grid**: o texto vai para posições nomeadas; o motor mantém tudo dentro das áreas seguras, longe da interface das plataformas e dos rostos, e recusa texto que não cabe.
+- **Áudio**: loudness em duas passagens no alvo da plataforma, música que abaixa sob a fala, cortes sem estalo.
+- **Estimativa antes de gastar**: tempo, tokens e disco de cada job, com níveis verde, amarelo e vermelho. Uma live de 8 horas pergunta antes e oferece uma passagem local sem tokens.
+- **Revisão com evidências**: QA automático (loudness, frames pretos, layout, legendas, licenças) e um agente revisor com checklist narrativo.
+- **Visier Studio**: visualizador web local e leve para acompanhar a edição, a timeline, a transcrição com cortes riscados e o trabalho da equipe, e para navegar por vídeos, assets, templates e saídas.
+
+## Instalação
+
+Requisitos: Python 3.11+, FFmpeg (com libx264, libass e libvpx). Node.js 22+ para motion graphics.
+
+```bash
+# macOS / Linux
+sh install.sh meu-canal
+# Windows (PowerShell)
+.\install.ps1 -Project meu-canal
+```
+
+Ou manualmente: `pipx install "visier[full]"`, depois `visier install` e `visier doctor` na pasta do projeto.
+
+## Uso
+
+Abra o Claude Code na pasta do projeto:
+
+```
+/estimar aula           tempo, tokens e disco antes de tudo
+/reels aula             edição completa para Instagram Reels
+/clipes 10 live         dez clipes de uma gravação longa
+/legendas <job> karaoke muda o estilo da legenda
+/revisar <job>          revisão técnica e narrativa
+/exportar <job> tiktok  render final
+```
+
+Acompanhe com `visier studio`. Tudo também funciona sem agente: `visier --help`.
+
+## Status
+
+Versão 0.1.0, MVP. Testado em Linux com FFmpeg 6.1, Python 3.13 e Node 22. O que foi e o que não foi verificado está em `docs/REPORT-0.1.md`.
 
 ## Licença
 
-MIT. Ferramentas de terceiros mantêm suas próprias licenças. O FFmpeg é instalado pelo gerenciador de pacotes do sistema, não vem embutido.
+MIT. Ferramentas de terceiros mantêm suas licenças: o FFmpeg é instalado pelo gerenciador do sistema, não vem embutido; a GSAP é gratuita mas não é open source e é opcional (o padrão é o Anime.js, MIT); a HyperFrames é Apache 2.0.

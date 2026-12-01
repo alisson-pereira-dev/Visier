@@ -1,0 +1,26 @@
+{
+  "source": "Visier defaults; 'aggressive' follows the Tella cut-video calibration (about one cut every 1.3-1.5 s).",
+  "profiles": {
+    "calmo": {
+      "padBefore": 0.2,
+      "padAfter": 0.3,
+      "minSilence": 0.7,
+      "minClip": 1.2,
+      "removeFillers": false
+    },
+    "padrao": {
+      "padBefore": 0.12,
+      "padAfter": 0.18,
+      "minSilence": 0.45,
+      "minClip": 0.8,
+      "removeFillers": true
+    },
+    "rapido": {
+      "padBefore": 0.06,
+      "padAfter": 0.1,
+      "minSilence": 0.3,
+      "minClip": 0.5,
+      "removeFillers": true
+    }
+  }
+}

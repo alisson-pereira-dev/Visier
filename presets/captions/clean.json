@@ -1,0 +1,23 @@
+{
+  "font": "Inter",
+  "fallbackFonts": [
+    "DejaVu Sans",
+    "Arial"
+  ],
+  "size": "caption",
+  "weight": 600,
+  "uppercase": false,
+  "color": "#FFFFFF",
+  "outline": "#000000",
+  "outlineWidth": 0.06,
+  "shadow": 0.0,
+  "box": null,
+  "highlightColor": "#FFD400",
+  "maxCharsPerLine": 32,
+  "maxLines": 2,
+  "animation": "none",
+  "limitsSource": "Netflix TTSG: 42 chars/line on 16:9; vertical video uses fewer characters per line so text stays inside the safe zone",
+  "label": "Clean",
+  "highlight": "none",
+  "id": "clean"
+}
