@@ -164,7 +164,8 @@ def detect_faces(proxy: Path, every: float = FACE_SAMPLE_S) -> dict[str, Any]:
             "reason": "this OpenCV build has no Haar cascades (OpenCV 5); install opencv-python-headless<5",
             "samples": [],
         }
-    cascade_path = Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml"  # type: ignore[attr-defined]
+    haar_dir = str(getattr(getattr(cv2, "data"), "haarcascades"))  # noqa: B009
+    cascade_path = Path(haar_dir) / "haarcascade_frontalface_default.xml"
     detector = cv2.CascadeClassifier(str(cascade_path))
     cap = cv2.VideoCapture(str(proxy))
     fps = cap.get(cv2.CAP_PROP_FPS) or 30

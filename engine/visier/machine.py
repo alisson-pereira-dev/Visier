@@ -6,6 +6,7 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -30,12 +31,13 @@ def machine_file() -> Path:
 
 
 def total_ram_gb() -> float:
-    try:
-        if hasattr(os, "sysconf") and "SC_PHYS_PAGES" in os.sysconf_names:
-            return os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 1024**3
-    except (ValueError, OSError):
-        pass
-    if platform.system() == "Windows":  # pragma: no cover - exercised on Windows CI
+    if sys.platform != "win32":
+        try:
+            if hasattr(os, "sysconf") and "SC_PHYS_PAGES" in os.sysconf_names:
+                return os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 1024**3
+        except (ValueError, OSError):
+            pass
+    if sys.platform == "win32":  # pragma: no cover - exercised on Windows CI
         import ctypes
 
         class MemStatus(ctypes.Structure):
@@ -53,7 +55,7 @@ def total_ram_gb() -> float:
 
         stat = MemStatus()
         stat.dwLength = ctypes.sizeof(MemStatus)
-        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat))  # type: ignore[attr-defined]
+        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat))
         return stat.ullTotalPhys / 1024**3
     return 0.0
 
