@@ -116,10 +116,13 @@ ALIASES = {
 
 OUT.mkdir(parents=True, exist_ok=True)
 for name, (desc, hint, body) in CMDS.items():
-    (OUT / f"{name}.md").write_text(f"---\ndescription: {desc}\nargument-hint: {hint}\n---\n\n{HEAD}{body}\n")
+    (OUT / f"{name}.md").write_text(
+        f"---\ndescription: {desc}\nargument-hint: {hint}\n---\n\n{HEAD}{body}\n", encoding="utf-8"
+    )
 for alias, target in ALIASES.items():
     desc, hint, body = CMDS[target]
     (OUT / f"{alias}.md").write_text(
-        f"---\ndescription: {desc} (alias of /{target})\nargument-hint: {hint}\n---\n\n{HEAD}{body}\n"
+        f"---\ndescription: {desc} (alias of /{target})\nargument-hint: {hint}\n---\n\n{HEAD}{body}\n",
+        encoding="utf-8",
     )
 print(len(CMDS), "commands +", len(ALIASES), "aliases")

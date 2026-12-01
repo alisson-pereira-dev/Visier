@@ -218,6 +218,7 @@ Skills: `process-qa`, `craft-layout`, `craft-captions`, `craft-storytelling`."""
 OUT.mkdir(parents=True, exist_ok=True)
 for name, a in AGENTS.items():
     (OUT / f"{name}.md").write_text(
-        f"---\nname: {name}\ndescription: {a['desc']}\ntools: {a['tools']}\nmodel: {a['model']}\n---\n\n{a['body']}\n{COMMON}"
+        f"---\nname: {name}\ndescription: {a['desc']}\ntools: {a['tools']}\nmodel: {a['model']}\n---\n\n{a['body']}\n{COMMON}",
+        encoding="utf-8",
     )
 print(len(AGENTS), "agents")

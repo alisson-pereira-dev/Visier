@@ -66,7 +66,7 @@ def test_lower_third_is_composited_in_the_render(workspace: Workspace, monkeypat
         }
     )
     f = ws.root / "tl.json"
-    f.write_text(json.dumps(tl))
+    f.write_text(json.dumps(tl), encoding="utf-8")
     without = ws.ws / run("render", job)["file"]  # v1: no motion
     run("timeline", "save", job, "--file", str(f))
     video = ws.ws / run("render", job)["file"]  # v2: with the lower third

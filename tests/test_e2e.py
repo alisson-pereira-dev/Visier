@@ -47,7 +47,9 @@ def test_full_flow_preview_final_qa_and_studio(workspace: Workspace, media_dir: 
     speech = index["sources"]["s1"]["silence"]["speech"]
     for (s, e), (es_, ee) in zip(speech, SPEECH, strict=True):
         assert abs(s - es_) < 0.15 and abs(e - ee) < 0.15
-    assert (ws.jobs / job / "transcript" / "s1" / "compact.txt").read_text().startswith("[s0001 00:00:00]")
+    assert (
+        (ws.jobs / job / "transcript" / "s1" / "compact.txt").read_text(encoding="utf-8").startswith("[s0001 00:00:00]")
+    )
 
     draft = run(ws, "timeline", "draft", job, "--rhythm", "padrao", capsys=capsys)
     assert draft["clips"] == 3
@@ -58,7 +60,7 @@ def test_full_flow_preview_final_qa_and_studio(workspace: Workspace, media_dir: 
 
     # Add music from assets with a licence, ducked under speech, then save as a new version.
     shutil.copy(media_dir / "music.wav", ws.assets / "musica" / "trilha.wav")
-    (ws.assets / "musica" / "licenses.json").write_text(json.dumps({"trilha.wav": "CC0"}))
+    (ws.assets / "musica" / "licenses.json").write_text(json.dumps({"trilha.wav": "CC0"}), encoding="utf-8")
     tl = read_json(ws.jobs / job / "timeline" / f"timeline.v{cap['version']}.json")
     total = max(c["at"] + c["out"] - c["in"] for c in tl["tracks"][0]["clips"])
     tl["sources"]["m1"] = {"path": "assets/musica/trilha.wav", "kind": "audio", "license": "CC0"}
@@ -72,7 +74,7 @@ def test_full_flow_preview_final_qa_and_studio(workspace: Workspace, media_dir: 
     )
     tl["tracks"][0]["clips"][1]["camera"] = [{"at": 0, "zoom": 1.0}, {"at": 15, "zoom": 1.3, "ease": "ease-out"}]
     f = ws.root / "edit.json"
-    f.write_text(json.dumps(tl))
+    f.write_text(json.dumps(tl), encoding="utf-8")
     saved = run(ws, "timeline", "save", job, "--file", str(f), capsys=capsys)
 
     prev = run(ws, "render", job, capsys=capsys)
@@ -154,7 +156,8 @@ def test_red_gate_blocks_ingest_until_approved(workspace: Workspace, fake_tx, ca
                     "yellow": {"maxInputMinutes": 0.05, "maxTokens": 200},
                 }
             }
-        )
+        ),
+        encoding="utf-8",
     )
     est = run(ws, "estimate", "aula", capsys=capsys)
     assert est["gate"] == "red" and est["alternatives"]

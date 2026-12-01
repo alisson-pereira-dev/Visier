@@ -61,7 +61,7 @@ def _calibration() -> dict[str, float]:
     f = _history_file()
     if not f.exists():
         return {}
-    rows = [json.loads(line) for line in f.read_text().splitlines() if line.strip()][-20:]
+    rows = [json.loads(line) for line in f.read_text(encoding="utf-8").splitlines() if line.strip()][-20:]
     out: dict[str, float] = {}
     for key in ("tokens", "transcribe"):
         ratios = sorted(r[key]["actual"] / r[key]["estimated"] for r in rows if r.get(key, {}).get("estimated"))

@@ -55,10 +55,10 @@ def base_tl() -> dict:
 
 def test_example_timelines_in_docs_are_valid():
     for f in sorted(EXAMPLES.glob("valid-*.json")):
-        rep = timeline.validate(json.loads(f.read_text()))
+        rep = timeline.validate(json.loads(f.read_text(encoding="utf-8")))
         assert rep.ok, (f.name, rep.to_dict())
     for f in sorted(EXAMPLES.glob("invalid-*.json")):
-        assert not timeline.validate(json.loads(f.read_text())).ok, f.name
+        assert not timeline.validate(json.loads(f.read_text(encoding="utf-8"))).ok, f.name
 
 
 def test_valid_timeline_and_duration():

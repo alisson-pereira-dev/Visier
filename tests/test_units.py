@@ -64,13 +64,15 @@ def test_writes_outside_allowed_folders_are_refused(tmp_path: Path):
 
 
 def test_config_rejects_unknown_keys_and_bad_gates(tmp_path: Path):
-    (tmp_path / "visier.config.json").write_text(json.dumps({"gatez": {}}))
+    (tmp_path / "visier.config.json").write_text(json.dumps({"gatez": {}}), encoding="utf-8")
     with pytest.raises(ValidationFailed):
         load_config(tmp_path)
-    (tmp_path / "visier.config.json").write_text(json.dumps({"gates": {"green": {"maxInputMinutes": 500}}}))
+    (tmp_path / "visier.config.json").write_text(
+        json.dumps({"gates": {"green": {"maxInputMinutes": 500}}}), encoding="utf-8"
+    )
     with pytest.raises(ValidationFailed):
         load_config(tmp_path)
-    (tmp_path / "visier.config.json").write_text(json.dumps({"platform": "tiktok"}))
+    (tmp_path / "visier.config.json").write_text(json.dumps({"platform": "tiktok"}), encoding="utf-8")
     assert load_config(tmp_path)["gates"]["yellow"]["maxTokens"] == 400_000
 
 

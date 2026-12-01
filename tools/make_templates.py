@@ -429,17 +429,18 @@ for tid, t in T.items():
         **({"sizeRole": t["sizeRole"]} if t.get("sizeRole") else {}),
         "renderCostSecondsPerSecond": 4.5,
     }
-    (d / "template.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
-    (d / "index.html").write_text(page(t["body"], t["css"]))
+    (d / "template.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (d / "index.html").write_text(page(t["body"], t["css"]), encoding="utf-8")
     common = t.get("common", "")
-    (d / "anim.gsap.js").write_text((common + "\n" if common else "") + t["gsap"] + "\n")
-    (d / "anim.animejs.js").write_text((common + "\n" if common else "") + t["anime"] + "\n")
+    (d / "anim.gsap.js").write_text((common + "\n" if common else "") + t["gsap"] + "\n", encoding="utf-8")
+    (d / "anim.animejs.js").write_text((common + "\n" if common else "") + t["anime"] + "\n", encoding="utf-8")
     params_doc = "\n".join(
         f"| `{k}` | {v.get('type', 'text')} | {'yes' if v.get('required') else 'no'} | "
         f"{v.get('maxChars', '')} | {v.get('default', '')} | {v.get('help', '')} |"
         for k, v in t["params"].items()
     )
-    (d / "README.md").write_text(f"""# {t["name"]}
+    (d / "README.md").write_text(
+        f"""# {t["name"]}
 
 {t["description"]}
 
@@ -455,5 +456,7 @@ for tid, t in T.items():
 
 Colours default to the brand kit (`brand.primary`, `brand.secondary`). Position and type size come from the
 layout engine; the template never sets them itself.
-""")
+""",
+        encoding="utf-8",
+    )
 print("templates:", ", ".join(T))
