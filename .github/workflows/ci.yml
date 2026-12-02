@@ -89,7 +89,9 @@ jobs:
           mypy
       - name: Craft rules (spec 017)
         # knowledge/rules.yaml against its schema: unique ids, required fields, a source for every rule.
-        run: visier rules --validate
+        run: |
+          visier rules --validate
+          python tools/make_skills_rules.py --check  # the generated sections of the craft skills are current
       - name: Fast tests
         run: pytest -m "not slow" -q
       - name: Real install (no simulation)

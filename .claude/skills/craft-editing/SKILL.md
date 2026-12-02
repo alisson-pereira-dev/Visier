@@ -5,6 +5,23 @@ description: The craft of cutting spoken video in Visier - why and where to cut 
 
 # Editing spoken video
 
+<!-- rules:start -->
+## Rules you own
+
+<!-- Generated from knowledge/rules.yaml by tools/make_skills_rules.py. Do not edit between the markers. -->
+
+Areas: editing. `visier rules show <ID>` gives the numbers and the source.
+
+| ID | Rule | Check | Owner |
+| --- | --- | --- | --- |
+| `EDT-MURCH-01` | Justify each cut by emotion, then story, then rhythm, then eye-trace, in that order. | agent · warn | editor |
+| `EDT-PACE-01` | In short-form, change something on screen every few seconds; nothing static too long. | machine · warn | editor |
+| `EDT-JUMP-01` | A jump cut on a static talking head changes framing (punch-in or punch-out). | machine · error | editor |
+| `EDT-SPLIT-01` | When continuous speech crosses a shot change, prefer a J or L cut to a hard cut. | agent · warn | editor |
+| `EDT-WORD-01` | Never cut inside a word; cut points snap to silence on the waveform. | machine · error | editor |
+
+<!-- rules:end -->
+
 ## What a cut must serve, in order
 
 Walter Murch ranks the reasons for a cut and says to sacrifice the lower ones before the higher ones: emotion first, then story, then rhythm, then eye-trace, then the two-dimensional screen plane, then three-dimensional continuity. For spoken video this means: keep the moment that carries the feeling and the argument, even if the cut point is imperfect; never keep a "clean" cut that loses the point.

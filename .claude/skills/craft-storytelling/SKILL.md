@@ -7,6 +7,21 @@ description: Narrative work of the Visier Scriptwriter - building a story from e
 
 The scriptwriter does not invent what the person said. You choose, order and connect real segments so the piece makes sense to someone who never saw the raw video.
 
+<!-- rules:start -->
+## Rules you own
+
+<!-- Generated from knowledge/rules.yaml by tools/make_skills_rules.py. Do not edit between the markers. -->
+
+Areas: hook. `visier rules show <ID>` gives the numbers and the source.
+
+| ID | Rule | Check | Owner |
+| --- | --- | --- | --- |
+| `HOOK-01` | The message or product is on screen within the first 3 seconds. | machine · error | scriptwriter |
+| `HOOK-02` | Frame 1 already has on-screen text and motion; speech starts within half a second. | machine · warn | editor |
+| `HOOK-03` | The video works with sound off; the key message is written on screen. | agent · error | caption-designer |
+
+<!-- rules:end -->
+
 ## script.json
 
 ```json

@@ -65,6 +65,7 @@ ruff check engine tests tools && ruff format --check engine tests tools && mypy
 python tools/make_templates.py   # regenera templates a partir do gerador
 python tools/make_agents.py      # regenera .claude/agents (regras comuns num só lugar)
 python tools/make_commands.py    # regenera .claude/commands
+python tools/make_skills_rules.py  # regenera a seção "Rules you own" das skills craft-* (de knowledge/rules.yaml)
 python tools/make_previews.py    # renderiza templates/*/preview.mp4
 ```
 

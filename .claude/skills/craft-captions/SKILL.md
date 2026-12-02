@@ -7,6 +7,23 @@ description: Readable, correct captions in Visier - presets, line length and bre
 
 Most social video is watched without sound, so captions carry the message. They must be readable first, stylish second.
 
+<!-- rules:start -->
+## Rules you own
+
+<!-- Generated from knowledge/rules.yaml by tools/make_skills_rules.py. Do not edit between the markers. -->
+
+Areas: captions. `visier rules show <ID>` gives the numbers and the source.
+
+| ID | Rule | Check | Owner |
+| --- | --- | --- | --- |
+| `CAP-CPS-01` | Reading speed stays under the language limit. | machine · error | caption-designer |
+| `CAP-DUR-01` | Each caption event lasts between 5/6 s and 7 s (long-form) or holds at least 0.3 s per word (short-form). | machine · error | caption-designer |
+| `CAP-BREAK-01` | Break lines by meaning; never leave a single word alone on a line. | machine · error | caption-designer |
+| `CAP-EMPH-01` | Highlight only emphasis words (numbers, names, strong verbs), in the brand accent. | machine · warn | caption-designer |
+| `CAP-DUP-01` | Hide the caption while on-screen text says the same thing. | machine · warn | caption-designer |
+
+<!-- rules:end -->
+
 ## Build them from the transcript
 
 ```

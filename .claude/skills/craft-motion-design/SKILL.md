@@ -7,6 +7,23 @@ description: Motion design for Visier - choosing and parametrizing templates, ti
 
 Motion graphics exist to make the message clearer: who is speaking, the number that matters, the list being said. If an animation does not help understanding, cut it.
 
+<!-- rules:start -->
+## Rules you own
+
+<!-- Generated from knowledge/rules.yaml by tools/make_skills_rules.py. Do not edit between the markers. -->
+
+Areas: motion. `visier rules show <ID>` gives the numbers and the source.
+
+| ID | Rule | Check | Owner |
+| --- | --- | --- | --- |
+| `MOT-EASE-01` | Entrances decelerate, exits accelerate; never animate text with linear easing. | token · error | motion-designer |
+| `MOT-DUR-01` | Use only the kit's duration tokens. | token · error | motion-designer |
+| `MOT-ANTIC-01` | Large elements (title, counter, end screen) prepare before the main move. | agent · warn | motion-designer |
+| `MOT-STAGGER-01` | Elements of the same group enter in reading order with a small offset. | machine · warn | motion-designer |
+| `MOT-HERO-01` | At most one hero motion on screen at a time; everything else is quiet. | agent · warn | art-director |
+
+<!-- rules:end -->
+
 ## Use a template first
 
 ```

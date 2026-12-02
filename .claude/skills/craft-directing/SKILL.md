@@ -7,6 +7,15 @@ description: How the Visier Director turns a request and raw material into a cre
 
 The director decides **what the video is for and how it should feel**. Everyone else executes that intent. A good brief is short, concrete and decidable: a teammate can check any choice against it.
 
+<!-- rules:start -->
+## Rules you own
+
+<!-- Generated from knowledge/rules.yaml by tools/make_skills_rules.py. Do not edit between the markers. -->
+
+This skill owns no numbered rules. The Director judges the team's work against the rules of the other craft skills (`visier rules` lists them all).
+
+<!-- rules:end -->
+
 ## Inputs
 
 - The user's request (and anything said about audience or goal).

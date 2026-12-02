@@ -7,6 +7,27 @@ description: The Visier Layout System - safe areas, platform UI zones, grid, spa
 
 Agents pick **slots**; the engine computes pixels (ADR 0009). This skill explains the rules behind the slots so you choose well and can explain a layout to the user. Every number lives in `presets/layout/system.json` and `presets/platforms/*.json` with its source.
 
+<!-- rules:start -->
+## Rules you own
+
+<!-- Generated from knowledge/rules.yaml by tools/make_skills_rules.py. Do not edit between the markers. -->
+
+Areas: layout, type, color. `visier rules show <ID>` gives the numbers and the source.
+
+| ID | Rule | Check | Owner |
+| --- | --- | --- | --- |
+| `TYP-SIZES-01` | At most three type sizes per frame; the main message is the largest. | machine · warn | art-director |
+| `TYP-MIN-01` | No on-screen text smaller than the minimum for the format. | machine · error | art-director |
+| `LAY-SAFE-01` | All text and logos stay inside the platform safe area. | machine · error | art-director |
+| `LAY-AXIS-01` | Every text block in the video shares one axis (same centre line or same left margin). | machine · error | art-director |
+| `LAY-FACE-01` | No graphic or caption covers eyes or mouth. | machine · error | art-director |
+| `LAY-GROUP-01` | Parts of the same information sit close, share style and move together. | agent · warn | art-director |
+| `COL-6030-01` | Graphics follow 60-30-10; the accent marks only emphasis and the CTA. | agent · warn | art-director |
+| `COL-CONTRAST-01` | Text contrast against the actual pixels behind it is at least AA; over video always use an outline, shadow or plate. | machine · error | art-director |
+| `COL-BRAND-01` | Colors and fonts come from brand.json; no hard-coded colors in templates or presets. | token · error | art-director |
+
+<!-- rules:end -->
+
 ## The frame, from outside in
 
 1. **Frame edge.**

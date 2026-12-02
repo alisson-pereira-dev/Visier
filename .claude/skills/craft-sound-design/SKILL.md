@@ -7,6 +7,20 @@ description: Audio for Visier videos - loudness targets per platform, true peak,
 
 Viewers forgive soft pictures more than bad sound. The goal: clear speech at the platform's loudness, music that supports and never competes, no clicks.
 
+<!-- rules:start -->
+## Rules you own
+
+<!-- Generated from knowledge/rules.yaml by tools/make_skills_rules.py. Do not edit between the markers. -->
+
+Areas: sound. `visier rules show <ID>` gives the numbers and the source.
+
+| ID | Rule | Check | Owner |
+| --- | --- | --- | --- |
+| `SND-MIX-01` | Voice is loudest; SFX are short accents; music supports and ducks under voice. | machine · error | sound-designer |
+| `SND-SFX-01` | Place an accent sound where a hero animation lands; keep 3 to 5 SFX per piece. | machine · warn | sound-designer |
+
+<!-- rules:end -->
+
 ## Loudness
 
 - Platforms normalize playback. YouTube's reference is -14 LUFS integrated (since 2019); other platforms do not publish a target and -14 LUFS is common practice. Presets use -14 LUFS and -1 dBTP true peak.
