@@ -208,24 +208,46 @@ def scan_inputs(ws: Workspace) -> list[Package]:
     return list(packages.values())
 
 
+def _existing_path(ws: Workspace, target: str) -> Path | None:
+    """`target` as a path: relative to the project folder first (the paths in the docs), then to where it runs."""
+    for candidate in (ws.root / target, Path(target)):
+        if candidate.exists():
+            return candidate.resolve()
+    return None
+
+
 def find_package(ws: Workspace, target: str) -> Package:
-    """Accept a package name or a path to any file of the package."""
+    """Accept a package name, a path to any file of the package, a package's folder or, when there is only one
+    package, the input folder itself."""
     packages = scan_inputs(ws)
-    candidate = Path(target)
+    path = _existing_path(ws, target)
     for pkg in packages:
         if pkg.name == target:
             return pkg
-        members = [*pkg.videos, *pkg.subtitles, *pkg.scripts]
-        for m in members:
-            if candidate.exists() and m.resolve() == candidate.resolve():
+        for m in [*pkg.videos, *pkg.subtitles, *pkg.scripts]:
+            if (path is not None and m.resolve() == path) or m.name == target:
                 return pkg
-            if m.name == target:
+    names = [p.name for p in packages]
+    if path is not None and path.is_dir():
+        if path == ws.input.resolve() and len(packages) == 1:
+            return packages[0]
+        if path == ws.input.resolve() and packages:
+            raise VisierError(
+                "input_ambiguous",
+                f"workspace/{ws.rel(path)} holds {len(packages)} packages ({', '.join(names)}): which one do you mean?",
+                f"Name one of them, for example `{names[0]}`. `visier status` lists them.",
+                {"packages": names},
+            )
+        for pkg in packages:
+            if (ws.input / pkg.name).resolve() == path:
                 return pkg
     raise VisierError(
         "input_not_found",
         f"No input package matches '{target}'.",
-        "Put the files in workspace/input/ and use the package name shown by `visier status --inputs`.",
-        {"packages": [p.name for p in packages]},
+        f"Use one of the package names shown by `visier status`: {', '.join(names)}."
+        if names
+        else "Put the files in workspace/input/, then run `visier status` to see the package names.",
+        {"packages": names},
     )
 
 
