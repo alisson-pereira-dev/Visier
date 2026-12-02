@@ -90,6 +90,7 @@ def cmd_install(args: argparse.Namespace, ws: Workspace) -> Any:
         perfil=args.perfil,
         skip_models=args.skip_models,
         skip_gsap_skills=args.skip_gsap_skills,
+        overwrite_edited=args.overwrite_edited,
         progress=progress,
     )
     if args.check:
@@ -663,6 +664,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="only report what is missing and change nothing; exit 1 if a required step is missing",
     )
     sp.add_argument("--force", action="store_true", help="redo every step (files you edited in .claude/ are kept)")
+    sp.add_argument(
+        "--overwrite-edited",
+        action="store_true",
+        help="replace files you edited in .claude/ with the packaged version (they are kept as <file>.new otherwise)",
+    )
     sp = add("doctor", cmd_doctor, "check the environment and benchmark this machine")
     sp.add_argument("--no-bench", action="store_true")
     sp = add("status", cmd_status, "list inputs and jobs, or show one job")

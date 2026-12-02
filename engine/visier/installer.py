@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import ff, machine
+from . import __version__, ff, machine
 from .config import CONFIG_NAME, DEFAULTS
 from .jsonio import write_json
 from .paths import claude_dir, data_dir, motion_dir
@@ -36,11 +36,17 @@ MSG_ALREADY = "already installed"
 MSG_INSTALLING = "installing"
 MSG_KEPT = "kept (edited by you)"
 MSG_IN_CACHE = "already in cache"
+MSG_UPDATED = "updated"
+MSG_UPDATE_AVAILABLE = "update available"
+MSG_OVERWRITTEN = "overwritten (edited by you)"
+MSG_NOT_SHIPPED = "no longer shipped"
 
 MOTION_PACKAGES = ("hyperframes", "animejs", "gsap")
 GSAP_SKILLS_REPO = "https://github.com/greensock/gsap-skills.git"
 GSAP_SKILLS = ("gsap-core", "gsap-timeline", "gsap-performance")
 CLAUDE_SUBDIRS = ("agents", "commands", "skills")
+MANIFEST_NAME = ".visier-manifest.json"  # in .claude/: {visierVersion, files: {path: sha256 as installed}}
+NEW_SUFFIX = ".new"  # the packaged version of a file you edited is saved next to it with this suffix
 
 Progress = Callable[[str], None]
 
@@ -53,6 +59,7 @@ class Step:
     detail: str = ""
     fix: str = ""
     items: list[str] = field(default_factory=list)
+    data: dict[str, list[str]] = field(default_factory=dict)  # per-file lists, e.g. what was updated or kept
 
     @property
     def satisfied(self) -> bool:
@@ -66,6 +73,7 @@ class Step:
             "detail": self.detail,
             "fix": self.fix,
             "items": self.items,
+            "data": self.data,
         }
 
 
@@ -126,37 +134,127 @@ def packaged_claude_files() -> Iterator[Path]:
                     yield f.relative_to(src)
 
 
-def claude_state(ws: Workspace) -> dict[str, str]:
-    """Each packaged file as `missing`, `identical` or `edited`, by sha256 against the project's copy."""
+@dataclass
+class ClaudePlan:
+    """What an install would do with the packaged agents, commands and skills (spec 016).
+
+    Per file, with P = sha256 of the packaged file, C = of the project's copy and M = of what the manifest says
+    was installed:  no copy -> add;  C == P -> identical;  C == M -> update (you did not touch it, the package
+    moved on);  otherwise -> edited by you: kept, and the new version goes next to it as <file>.new."""
+
+    add: list[str] = field(default_factory=list)
+    update: list[str] = field(default_factory=list)
+    edited: list[str] = field(default_factory=list)
+    overwritten: list[str] = field(default_factory=list)  # edited, replaced because of --overwrite-edited
+    identical: list[str] = field(default_factory=list)
+    new_wanted: list[str] = field(default_factory=list)  # edited files that have a newer packaged version
+    new_missing: list[str] = field(default_factory=list)  # ... whose <file>.new is absent or outdated
+    stale_new: list[str] = field(default_factory=list)  # <file>.new copies that are now redundant
+    gone: list[str] = field(default_factory=list)  # installed once, no longer shipped, still on disk
+    manifest: dict[str, str] = field(default_factory=dict)  # what the manifest says after this run
+    manifest_dirty: bool = False
+
+    @property
+    def pending(self) -> bool:
+        writes = self.add + self.update + self.overwritten + self.new_missing + self.stale_new
+        return bool(writes) or self.manifest_dirty
+
+    @property
+    def total(self) -> int:
+        return len(self.add + self.update + self.edited + self.overwritten + self.identical)
+
+
+def read_manifest(dst: Path) -> tuple[str | None, dict[str, str]]:
+    """(visier version, {file: sha256 of the file as installed}); empty when there is no usable manifest."""
+    f = dst / MANIFEST_NAME
+    if not f.is_file():
+        return None, {}
+    try:
+        data = json.loads(f.read_text(encoding="utf-8"))
+        files = {str(k): str(v) for k, v in data.get("files", {}).items()}
+        return str(data.get("visierVersion")), files
+    except (ValueError, AttributeError):
+        return None, {}  # unreadable: same as no manifest, so nothing is overwritten
+
+
+def claude_plan(ws: Workspace, *, overwrite_edited: bool = False) -> ClaudePlan:
     src, dst = claude_dir(), ws.root / ".claude"
-    out: dict[str, str] = {}
+    version, installed = read_manifest(dst)
+    plan = ClaudePlan()
+    shipped = set()
     for rel in packaged_claude_files():
-        target = dst / rel
-        if not target.is_file():
-            out[rel.as_posix()] = "missing"
-        elif sha256(target) == sha256(src / rel):
-            out[rel.as_posix()] = "identical"
+        key = rel.as_posix()
+        shipped.add(key)
+        wanted = sha256(src / rel)
+        copy = dst / rel
+        sidecar = dst / f"{rel.as_posix()}{NEW_SUFFIX}"
+        has_new = sidecar.is_file()
+        if not copy.is_file():
+            plan.add.append(key)
+            plan.manifest[key] = wanted
+            continue
+        have = sha256(copy)
+        if have == wanted:
+            plan.identical.append(key)
+            plan.manifest[key] = wanted
+        elif installed.get(key) == have:
+            plan.update.append(key)
+            plan.manifest[key] = wanted
+        elif overwrite_edited:
+            plan.overwritten.append(key)
+            plan.manifest[key] = wanted
         else:
-            out[rel.as_posix()] = "edited"
-    return out
+            plan.edited.append(key)
+            if key in installed:
+                plan.manifest[key] = installed[key]  # keep recording what we installed
+            if installed.get(key) != wanted:  # the package changed since (or we cannot know): offer the new one
+                plan.new_wanted.append(key)
+                if not has_new or sha256(sidecar) != wanted:
+                    plan.new_missing.append(key)
+            continue
+        if has_new and sha256(sidecar) == wanted:
+            plan.stale_new.append(key)
+    for key, digest in installed.items():
+        if key not in shipped and (dst / key).is_file():
+            plan.gone.append(key)
+            plan.manifest[key] = digest
+    plan.manifest_dirty = not (dst / MANIFEST_NAME).is_file() or plan.manifest != installed or version != __version__
+    return plan
+
+
+def claude_step(plan: ClaudePlan, *, done: bool = False) -> Step:
+    """The `claude-files` step for a plan. `done` is the state after the plan was carried out."""
+    step = Step("claude-files", required=True)
+    saved = plan.new_wanted if done else [f for f in plan.new_wanted if f not in plan.new_missing]
+    step.data = {
+        "added": plan.add,
+        "updated": plan.update,
+        "overwritten": plan.overwritten,
+        "kept": plan.edited,
+        "newSaved": saved,
+        "noLongerShipped": plan.gone,
+    }
+    if done:
+        parts = [(len(plan.add), "added"), (len(plan.update), "updated"), (len(plan.overwritten), "overwritten")]
+        did = [f"{n} {word}" for n, word in parts if n]
+        step.status = INSTALLED
+        step.detail = ", ".join(did) if did else "manifest updated"
+        return step
+    if plan.add or plan.update:
+        todo = [f"{len(plan.add)} missing" if plan.add else "", f"{len(plan.update)} to update" if plan.update else ""]
+        step.status, step.fix = MISSING, "Run `visier install`."
+        step.detail = ", ".join(t for t in todo if t)
+    else:
+        kept = f", {len(plan.edited)} edited by you" if plan.edited else ""
+        step.detail = f"{plan.total} files{kept}"
+    return step
 
 
 def check_claude(ws: Workspace) -> Step:
-    """Agents, commands and skills. Files you edited are kept, so `edited` is not a problem."""
-    step = Step("claude-files", required=True)
+    """Agents, commands and skills. Files you edited are kept, so they are not a problem."""
     if claude_dir().resolve() == (ws.root / ".claude").resolve():
-        step.detail = "this is the Visier checkout itself"
-        return step
-    state = claude_state(ws)
-    missing = [f for f, s in state.items() if s == "missing"]
-    step.items = [f for f, s in state.items() if s == "edited"]
-    if missing:
-        step.status, step.fix = MISSING, "Run `visier install`."
-        step.detail, step.items = f"{len(missing)} of {len(state)} files missing", missing
-    else:
-        kept = f", {len(step.items)} edited by you" if step.items else ""
-        step.detail = f"{len(state)} files{kept}"
-    return step
+        return Step("claude-files", required=True, detail="this is the Visier checkout itself")
+    return claude_step(claude_plan(ws))
 
 
 def check_gsap_skills(ws: Workspace) -> Step:
@@ -272,20 +370,18 @@ def _ensure_project(ws: Workspace, perfil: str | None, step: Step) -> None:
     step.status, step.detail = INSTALLED, "config, workspace folders and CLAUDE.md"
 
 
-def _copy_claude(ws: Workspace, step: Step) -> None:
-    """Copy what is missing. A file that differs from the packaged one is yours: it stays as it is."""
+def sync_claude(ws: Workspace, plan: ClaudePlan) -> None:
+    """Carry out a plan. Files you edited are never touched: their new version is saved as <file>.new."""
     src, dst = claude_dir(), ws.root / ".claude"
-    copied, kept = 0, []
-    for rel, state in claude_state(ws).items():
-        if state == "missing":
-            (dst / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src / rel, dst / rel)
-            copied += 1
-        elif state == "edited":
-            kept.append(rel)
-    step.status = INSTALLED
-    step.items = kept
-    step.detail = f"copied {copied} files" + (f", {MSG_KEPT}: {len(kept)}" if kept else "")
+    for key in plan.add + plan.update + plan.overwritten:
+        (dst / key).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src / key, dst / key)
+    for key in plan.new_missing:
+        shutil.copy2(src / key, dst / f"{key}{NEW_SUFFIX}")
+    for key in plan.stale_new:
+        (dst / f"{key}{NEW_SUFFIX}").unlink(missing_ok=True)
+    if plan.manifest_dirty:  # last, and atomically: an interrupted run leaves a manifest that only under-claims
+        write_json(dst / MANIFEST_NAME, {"visierVersion": __version__, "files": dict(sorted(plan.manifest.items()))})
 
 
 def install_gsap_skills(dst: Path) -> tuple[str, str]:
@@ -328,6 +424,7 @@ def run(
     perfil: str | None = None,
     skip_models: bool = False,
     skip_gsap_skills: bool = False,
+    overwrite_edited: bool = False,
     progress: Progress | None = None,
 ) -> dict[str, Any]:
     """Check every step and, unless `check_only`, do what is missing (or everything with `force`)."""
@@ -349,10 +446,15 @@ def run(
         _ensure_project(ws, perfil, project)
     steps.append(project)
 
-    claude = check_claude(ws)
-    if not check_only and claude.detail != "this is the Visier checkout itself" and todo(claude):
-        announce(claude)
-        _copy_claude(ws, claude)
+    if claude_dir().resolve() == (ws.root / ".claude").resolve():
+        claude = check_claude(ws)  # the Visier checkout itself: nothing to copy
+    else:
+        plan = claude_plan(ws, overwrite_edited=overwrite_edited and not check_only)
+        claude = claude_step(plan)
+        if not check_only and plan.pending:
+            announce(claude)
+            sync_claude(ws, plan)
+            claude = claude_step(plan, done=True)
     steps.append(claude)
 
     gsap = Step("gsap-skills", status=SKIPPED, detail="--skip-gsap-skills")
@@ -392,6 +494,18 @@ def run(
     }
 
 
+def _file_notes(data: dict[str, list[str]], *, check: bool) -> list[str]:
+    """Per-file lines for the claude-files step. What a plan would do (--check) or what the run did."""
+    saved = set(data.get("newSaved", []))
+    notes = [f"{MSG_UPDATE_AVAILABLE if check else MSG_UPDATED}: {f}" for f in data.get("updated", [])]
+    notes += [f"{MSG_OVERWRITTEN}: {f}" for f in data.get("overwritten", [])]
+    for f in data.get("kept", []):
+        tail = f" — new version saved as {f}{NEW_SUFFIX}" if f in saved else ""
+        notes.append(f"{MSG_KEPT}: {f}{tail}")
+    notes += [f"{MSG_NOT_SHIPPED}: {f}" for f in data.get("noLongerShipped", [])]
+    return notes
+
+
 ASCII_MARKS = {"✓": "OK", "→": "->", "✗": "x"}
 
 
@@ -422,16 +536,11 @@ def format_steps(report: dict[str, Any], *, ascii_only: bool = False) -> str:
         else:
             mark, text = "✗", detail
         lines.append(f"{ASCII_MARKS.get(mark, mark) if ascii_only else mark} {name}: {text}")
-        if name == "claude-files" and status in (OK, INSTALLED):
-            prefix = f"{MSG_KEPT}: "  # files you edited stay as they are
-        elif status == MISSING:
-            prefix = "- "
-        else:
-            prefix = ""
-        if prefix:
-            lines += [f"    {prefix}{item}" for item in s["items"][:8]]
-            if len(s["items"]) > 8:
-                lines.append(f"    ... and {len(s['items']) - 8} more")
+        notes = _file_notes(s["data"], check=report["check"]) if name == "claude-files" else []
+        notes += [f"- {item}" for item in s["items"]] if status == MISSING else []
+        lines += [f"    {n}" for n in notes[:12]]
+        if len(notes) > 12:
+            lines.append(f"    ... and {len(notes) - 12} more")
         if s["fix"] and status in (MISSING, SKIPPED, FAILED):
             lines.append(f"    Fix: {s['fix']}")
     return "\n".join(lines)

@@ -18,23 +18,38 @@ Rodar `visier install`, `install.sh` ou `install.ps1` quantas vezes for preciso 
 | --- | --- | --- |
 | `ffmpeg` | `ffmpeg` e `ffprobe` no PATH e filtro `ass` (libass). O Python só relata; quem instala é o `install.sh` / `install.ps1`. | sim |
 | `project` | `visier.config.json`, pastas de `workspace/` e `CLAUDE.md` | sim |
-| `claude-files` | cada arquivo de `agents/`, `commands/` e `skills/` empacotado existe no projeto | sim |
+| `claude-files` | cada arquivo de `agents/`, `commands/` e `skills/` empacotado existe no projeto e está atualizado (ver abaixo) | sim |
 | `gsap-skills` | `.claude/skills/gsap-core`, `gsap-timeline` e `gsap-performance` existem | não |
 | `motion` | `hyperframes`, `animejs` e `gsap` em `motion/node_modules` com a versão do `package-lock.json` | não |
 | `whisper-model` | modelo do perfil no cache do Hugging Face (`local_files_only`), sem baixar | não |
 
 Sem Node.js 22+ a etapa `motion` fica `skipped`: a edição continua funcionando.
 
-## Arquivos editados pelo usuário
+## Arquivos de `.claude/` e o manifesto
 
-Um arquivo de `.claude/` com sha256 diferente do empacotado é do usuário: nunca é sobrescrito, nem com `--force`, e aparece como `kept (edited by you): <arquivo>`. Só se copia o que falta. Para receber a versão nova de um arquivo editado, apague-o e rode `visier install`.
+Ao copiar um arquivo, o install grava em `.claude/.visier-manifest.json` o sha256 do arquivo como foi instalado e a versão do Visier: `{"visierVersion": "...", "files": {"agents/director.md": "<sha256>"}}`. A escrita é atômica (arquivo temporário e `os.replace`), e vai por último: uma execução interrompida deixa um manifesto que só afirma de menos. É estado local; não precisa ir para o git.
 
-Limite conhecido: sem registro das versões já instaladas, um arquivo que o usuário não editou mas que mudou no pacote (depois de um upgrade) também conta como diferente e fica como está.
+Por arquivo empacotado, com P = sha256 do empacotado, C = do arquivo do projeto e M = do manifesto:
+
+| Caso | Ação |
+| --- | --- |
+| não existe no projeto | copia e registra P |
+| C == P | nada; registra P se faltar |
+| C == M (não foi editado) e C != P | atualiza, registra P e mostra `updated: <arquivo>` |
+| C != M, ou sem entrada no manifesto (foi editado) | mantém; grava a versão nova como `<arquivo>.new` e mostra `kept (edited by you): <arquivo> — new version saved as <arquivo>.new` |
+
+- O `.new` só é gravado quando o pacote tem algo novo: se M == P, a versão do pacote é a que foi instalada e não há o que oferecer. Ele não é regravado quando já está igual ao pacote, e é removido quando fica redundante (o arquivo passou a ser igual ao pacote).
+- Sem manifesto (instalação anterior a ele, ou manifesto ilegível), tudo que difere do pacote conta como editado. O manifesto é criado só com os arquivos idênticos ao pacote.
+- Arquivo que saiu do pacote nunca é apagado: aparece como `no longer shipped: <arquivo>` enquanto existir no disco, e sai do manifesto quando o usuário o apaga.
+- `--force` não sobrescreve arquivo editado. `--overwrite-edited` sobrescreve (a edição se perde) e registra o hash novo.
+- Com o pacote mais novo, `--check` conta arquivo ausente ou a atualizar como pendência (`→ claude-files: missing (N to update)`, `update available: <arquivo>`, código 1) e não escreve nada. Arquivos editados, `.new` e manifesto não geram pendência.
+- Segunda execução sem mudança no pacote não escreve nada: nem arquivos, nem `.new`, nem manifesto.
 
 ## Flags
 
 - `--check`: só relata. Não escreve nada, não roda `npm`, `git` nem baixa modelo. Sai com código 1 se faltar uma etapa obrigatória.
-- `--force`: refaz todas as etapas (`npm ci`, clone das skills da GSAP, download do modelo, cópia do que falta).
+- `--force`: refaz todas as etapas (`npm ci`, clone das skills da GSAP, download do modelo, cópia do que falta). Não sobrescreve arquivos editados.
+- `--overwrite-edited`: também substitui os arquivos de `.claude/` que o usuário editou.
 - `--json`: o relatório é `{check, force, ok, steps: [{name, required, status, detail, fix, items}], next}`.
 
 ## Scripts de instalação

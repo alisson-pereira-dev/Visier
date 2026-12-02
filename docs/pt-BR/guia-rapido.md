@@ -28,7 +28,30 @@ visier install                      # cria o workspace, os agentes e baixa o mod
 visier doctor                       # checa o ambiente e mede a velocidade desta máquina
 ```
 
-Pode rodar `visier install` de novo quando quiser: ele só faz o que falta e não sobrescreve arquivos que você editou em `.claude/`. Use `visier install --check` para ver o que falta sem mudar nada e `--force` para refazer tudo.
+Pode rodar `visier install` de novo quando quiser, inclusive depois de `pipx upgrade visier`: ele só faz o que falta. Use `visier install --check` para ver o que falta sem mudar nada e `--force` para refazer tudo.
+
+### Atualizações dos agentes, comandos e skills
+
+O `visier install` guarda em `.claude/.visier-manifest.json` o hash de cada arquivo que copiou. É assim que ele separa o que você editou do que não editou:
+
+| Situação do arquivo em `.claude/` | O que o install faz |
+| --- | --- |
+| não existe | copia |
+| você não editou e o pacote tem versão nova | atualiza e mostra `updated: <arquivo>` |
+| você editou | mantém o seu e grava a versão nova ao lado, como `<arquivo>.new` (`kept (edited by you): ...`) |
+| já está igual ao pacote | nada |
+| saiu do pacote | não apaga; mostra `no longer shipped: <arquivo>` |
+
+Para adotar uma versão nova de um arquivo editado, compare com o `.new` (por exemplo com `git diff --no-index`), junte o que quiser e apague o `.new`. Se preferir a versão do pacote inteira, rode `visier install --overwrite-edited`: **isso substitui as suas edições**. O `--force` nunca sobrescreve arquivos editados.
+
+Sem o manifesto (por exemplo, numa instalação anterior a ele), todo arquivo diferente do pacote conta como editado e nada é sobrescrito; o manifesto é criado só com os arquivos idênticos ao pacote.
+
+**Git:** o `.claude/.visier-manifest.json` é estado local da instalação, e você não precisa versioná-lo. Se versionar `.claude/`, acrescente ao `.gitignore`:
+
+```
+.claude/.visier-manifest.json
+.claude/**/*.new
+```
 
 ## 2. Colocar o material
 
