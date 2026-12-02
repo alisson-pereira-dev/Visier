@@ -17,19 +17,45 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      # Package-manager installs are retried: a transient network failure should not fail the job.
       - name: FFmpeg (Linux, apt)
-        # setup-ffmpeg failed intermittently on Linux ("Failed to read version from readme").
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - name: FFmpeg (Windows)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if sudo apt-get update && sudo apt-get install -y ffmpeg; then exit 0; fi
+            echo "apt attempt $attempt of 3 failed"
+            if [ "$attempt" -lt 3 ]; then sleep 15; fi
+          done
+          exit 1
+      - name: FFmpeg (Windows, Chocolatey)
         if: runner.os == 'Windows'
-        uses: FedericoCarboni/setup-ffmpeg@v3
+        shell: bash
+        run: |
+          installed=0
+          for attempt in 1 2 3; do
+            if choco install ffmpeg -y --no-progress; then installed=1; break; fi
+            echo "choco attempt $attempt of 3 failed"
+            if [ "$attempt" -lt 3 ]; then sleep 15; fi
+          done
+          [ "$installed" = 1 ] || { echo "::error title=FFmpeg install failed (windows)::choco install ffmpeg failed 3 times"; exit 1; }
+          # The shim directory is already on PATH for this step; add it for the next ones too.
+          ffbin="$(dirname "$(command -v ffmpeg)")"
+          echo "$(cygpath -w "$ffbin")" >> "$GITHUB_PATH"
+          ffmpeg -version | head -1
       - name: FFmpeg (macOS, with libass)
         if: runner.os == 'macOS'
+        shell: bash
         # The plain `ffmpeg` formula is built without libass, so it has no `ass` filter.
         # `ffmpeg-full` is keg-only: put its bin first on PATH instead of linking over `ffmpeg`.
         run: |
-          brew install ffmpeg-full
+          installed=0
+          for attempt in 1 2 3; do
+            if brew install ffmpeg-full; then installed=1; break; fi
+            echo "brew attempt $attempt of 3 failed"
+            if [ "$attempt" -lt 3 ]; then sleep 15; fi
+          done
+          [ "$installed" = 1 ] || { echo "::error title=FFmpeg install failed (macos)::brew install ffmpeg-full failed 3 times"; exit 1; }
           echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
       - name: FFmpeg diagnostics
         shell: bash
@@ -46,7 +72,11 @@ jobs:
           echo "::notice title=FFmpeg diagnostics (${{ matrix.os }})::${body}"
           # Fail early with a clear message instead of a raw "No such filter: 'ass'" deep in the tests.
           if ! ffmpeg -hide_banner -filters 2>&1 | grep -qE " ass "; then
-            echo "::error title=FFmpeg has no libass (${{ matrix.os }})::This FFmpeg build has no 'ass' filter, which captions need. Install a build with libass."
+            hint="Install a build with libass."
+            if [ "${{ runner.os }}" = "Windows" ]; then
+              hint="The Chocolatey build has no libass. Alternative (not applied): download the full build from gyan.dev or BtbN with curl and verify its SHA256."
+            fi
+            echo "::error title=FFmpeg has no libass (${{ matrix.os }})::This FFmpeg build has no 'ass' filter, which captions need. ${hint}"
             exit 1
           fi
       - name: Install
