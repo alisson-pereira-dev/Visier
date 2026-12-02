@@ -1,0 +1,437 @@
+"""Idempotent project setup behind `visier install` and `visier install --check` (spec 016).
+
+Every step has a check that never touches the disk. `install` runs only the steps whose check finds something
+missing, `--force` runs them all again and `--check` runs the checks only. `visier doctor` reuses the same checks.
+Strings the user reads are collected at the top so they are easy to translate.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from . import ff, machine
+from .config import CONFIG_NAME, DEFAULTS
+from .jsonio import write_json
+from .paths import claude_dir, data_dir, motion_dir
+from .workspace import ASSET_DIRS, Workspace
+
+# Step results.
+OK = "ok"  # already in place, nothing done
+INSTALLED = "installed"  # this run did the work
+MISSING = "missing"  # --check: something is absent
+SKIPPED = "skipped"  # not possible or not wanted here, never an error
+FAILED = "failed"
+
+# Messages.
+MSG_ALREADY = "already installed"
+MSG_INSTALLING = "installing"
+MSG_KEPT = "kept (edited by you)"
+MSG_IN_CACHE = "already in cache"
+
+MOTION_PACKAGES = ("hyperframes", "animejs", "gsap")
+GSAP_SKILLS_REPO = "https://github.com/greensock/gsap-skills.git"
+GSAP_SKILLS = ("gsap-core", "gsap-timeline", "gsap-performance")
+CLAUDE_SUBDIRS = ("agents", "commands", "skills")
+
+Progress = Callable[[str], None]
+
+
+@dataclass
+class Step:
+    name: str
+    required: bool = False
+    status: str = OK
+    detail: str = ""
+    fix: str = ""
+    items: list[str] = field(default_factory=list)
+
+    @property
+    def satisfied(self) -> bool:
+        return self.status in (OK, INSTALLED, SKIPPED)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "required": self.required,
+            "status": self.status,
+            "detail": self.detail,
+            "fix": self.fix,
+            "items": self.items,
+        }
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+# Checks: read-only ------------------------------------------------------------------------------------
+
+
+def check_ffmpeg() -> Step:
+    step = Step("ffmpeg", required=True)
+    if not (ff.has_tool("ffmpeg") and ff.has_tool("ffprobe")):
+        step.status, step.detail, step.fix = MISSING, "not found", ff.FFMPEG_INSTALL_HINT
+        return step
+    version = ff.ffmpeg_version()
+    if not ff.has_filter("ass"):
+        step.status, step.detail, step.fix = MISSING, f"version {version}, but no libass (ass filter)", ff.LIBASS_FIX
+        return step
+    step.detail = f"version {version}, libass ok"
+    return step
+
+
+def project_claude_md() -> Path:
+    return data_dir() / "project" / "CLAUDE.md"
+
+
+def check_project(ws: Workspace) -> Step:
+    """Config file, workspace folders and CLAUDE.md."""
+    step = Step("project", required=True)
+    missing = []
+    if not (ws.root / CONFIG_NAME).exists():
+        missing.append(CONFIG_NAME)
+    folders = [ws.input, ws.jobs, ws.output, ws.profiles, ws.state, *(ws.assets / sub for sub in ASSET_DIRS)]
+    missing += [str(d.relative_to(ws.root).as_posix()) for d in folders if not d.is_dir()]
+    if project_claude_md().exists() and not (ws.root / "CLAUDE.md").exists():
+        missing.append("CLAUDE.md")
+    if missing:
+        step.status, step.detail, step.items = MISSING, f"{len(missing)} missing", missing
+        step.fix = "Run `visier install`."
+    else:
+        step.detail = "config, workspace folders and CLAUDE.md"
+    return step
+
+
+def packaged_claude_files() -> Iterator[Path]:
+    """Relative paths of every file under agents/, commands/ and skills/ in the packaged .claude."""
+    src = claude_dir()
+    for sub in CLAUDE_SUBDIRS:
+        base = src / sub
+        if base.is_dir():
+            for f in sorted(base.rglob("*")):
+                if f.is_file() and "__pycache__" not in f.parts and f.name != ".DS_Store":
+                    yield f.relative_to(src)
+
+
+def claude_state(ws: Workspace) -> dict[str, str]:
+    """Each packaged file as `missing`, `identical` or `edited`, by sha256 against the project's copy."""
+    src, dst = claude_dir(), ws.root / ".claude"
+    out: dict[str, str] = {}
+    for rel in packaged_claude_files():
+        target = dst / rel
+        if not target.is_file():
+            out[rel.as_posix()] = "missing"
+        elif sha256(target) == sha256(src / rel):
+            out[rel.as_posix()] = "identical"
+        else:
+            out[rel.as_posix()] = "edited"
+    return out
+
+
+def check_claude(ws: Workspace) -> Step:
+    """Agents, commands and skills. Files you edited are kept, so `edited` is not a problem."""
+    step = Step("claude-files", required=True)
+    if claude_dir().resolve() == (ws.root / ".claude").resolve():
+        step.detail = "this is the Visier checkout itself"
+        return step
+    state = claude_state(ws)
+    missing = [f for f, s in state.items() if s == "missing"]
+    step.items = [f for f, s in state.items() if s == "edited"]
+    if missing:
+        step.status, step.fix = MISSING, "Run `visier install`."
+        step.detail, step.items = f"{len(missing)} of {len(state)} files missing", missing
+    else:
+        kept = f", {len(step.items)} edited by you" if step.items else ""
+        step.detail = f"{len(state)} files{kept}"
+    return step
+
+
+def check_gsap_skills(ws: Workspace) -> Step:
+    step = Step("gsap-skills")
+    absent = [n for n in GSAP_SKILLS if not (ws.root / ".claude" / "skills" / n).is_dir()]
+    if absent:
+        step.status, step.detail, step.items = MISSING, f"missing {', '.join(absent)}", absent
+        step.fix = "Run `visier install` (needs git and network; optional)."
+    else:
+        step.detail = ", ".join(GSAP_SKILLS)
+    return step
+
+
+def _locked_versions() -> dict[str, str]:
+    """Versions the motion runtime must have: package-lock.json, or package.json when there is no lockfile."""
+    lock = motion_dir() / "package-lock.json"
+    if lock.exists():
+        packages = json.loads(lock.read_text(encoding="utf-8")).get("packages", {})
+        found = {p: packages.get(f"node_modules/{p}", {}).get("version") for p in MOTION_PACKAGES}
+        return {p: v for p, v in found.items() if v}
+    deps = json.loads((motion_dir() / "package.json").read_text(encoding="utf-8")).get("dependencies", {})
+    return {p: str(deps[p]) for p in MOTION_PACKAGES if p in deps}
+
+
+def check_motion() -> Step:
+    step = Step("motion")
+    if not (shutil.which("npm") and machine._node_major() >= 22):
+        step.status, step.detail = SKIPPED, "Node.js 22+ not found (editing still works)"
+        step.fix = "Motion graphics need Node.js 22+ (https://nodejs.org)."
+        return step
+    wanted = _locked_versions()
+    problems = []
+    for pkg, version in wanted.items():
+        manifest = motion_dir() / "node_modules" / pkg / "package.json"
+        if not manifest.is_file():
+            problems.append(f"{pkg} not installed")
+            continue
+        have = json.loads(manifest.read_text(encoding="utf-8")).get("version")
+        if have != version:
+            problems.append(f"{pkg} {have} (lockfile wants {version})")
+    if problems:
+        step.status, step.detail, step.items = MISSING, "; ".join(problems), problems
+        step.fix = "Run `visier install`."
+    else:
+        step.detail = ", ".join(f"{p} {v}" for p, v in wanted.items())
+    return step
+
+
+def whisper_cached(model: str) -> bool:
+    """Whether faster-whisper's model is already in the Hugging Face cache. Never downloads."""
+    from faster_whisper.utils import download_model
+
+    try:
+        download_model(model, local_files_only=True)
+    except Exception:  # not cached (or unreadable cache): treat as absent
+        return False
+    return True
+
+
+def whisper_download(model: str) -> None:
+    from faster_whisper.utils import download_model
+
+    download_model(model)
+
+
+def transcription_model(perfil: str | None) -> str:
+    profile = perfil or machine.choose_profile(machine.total_ram_gb(), os.cpu_count() or 1, False)
+    return machine.PROFILE_MODELS[profile]
+
+
+def check_whisper_model(perfil: str | None) -> Step:
+    step = Step("whisper-model")
+    if not machine._python_module("faster_whisper"):
+        step.status, step.detail = SKIPPED, "faster-whisper not installed"
+        step.fix = "pip install 'visier[transcribe]' (or provide subtitles next to the video)."
+        return step
+    model = transcription_model(perfil)
+    if whisper_cached(model):
+        step.detail = f"'{model}' {MSG_IN_CACHE}"
+    else:
+        step.status, step.detail, step.fix = MISSING, f"'{model}' not in cache", "Run `visier install`."
+    return step
+
+
+def doctor_checks(ws: Workspace, perfil: str | None = None) -> list[dict[str, Any]]:
+    """The same checks as `visier install --check`, in the shape `visier doctor` prints. All optional there."""
+    out = []
+    steps = (check_project(ws), check_claude(ws), check_motion(), check_gsap_skills(ws), check_whisper_model(perfil))
+    for step in steps:
+        out.append(
+            {
+                "name": step.name,
+                "ok": step.status in (OK, INSTALLED),  # a skipped step shows as "--" with its fix
+                "detail": step.detail,
+                "fix": step.fix if step.status != OK else "",
+                "optional": True,
+            }
+        )
+    return out
+
+
+# Actions ----------------------------------------------------------------------------------------------
+
+
+def _ensure_project(ws: Workspace, perfil: str | None, step: Step) -> None:
+    ws.ensure()
+    cfg = ws.root / CONFIG_NAME
+    if not cfg.exists():
+        write_json(cfg, {"platform": DEFAULTS["platform"], "hardwareProfile": perfil or "auto"})
+    claude_md = project_claude_md()
+    if claude_md.exists() and not (ws.root / "CLAUDE.md").exists():
+        shutil.copy(claude_md, ws.root / "CLAUDE.md")
+    step.status, step.detail = INSTALLED, "config, workspace folders and CLAUDE.md"
+
+
+def _copy_claude(ws: Workspace, step: Step) -> None:
+    """Copy what is missing. A file that differs from the packaged one is yours: it stays as it is."""
+    src, dst = claude_dir(), ws.root / ".claude"
+    copied, kept = 0, []
+    for rel, state in claude_state(ws).items():
+        if state == "missing":
+            (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src / rel, dst / rel)
+            copied += 1
+        elif state == "edited":
+            kept.append(rel)
+    step.status = INSTALLED
+    step.items = kept
+    step.detail = f"copied {copied} files" + (f", {MSG_KEPT}: {len(kept)}" if kept else "")
+
+
+def install_gsap_skills(dst: Path) -> tuple[str, str]:
+    """Official GreenSock skills (MIT) used by tool-gsap. Returns (status, detail); optional, never raises."""
+    if not shutil.which("git"):
+        return SKIPPED, "git not found"
+    with tempfile.TemporaryDirectory() as tmp:
+        proc = subprocess.run(
+            ["git", "clone", "-q", "--depth", "1", GSAP_SKILLS_REPO, tmp], capture_output=True, text=True, timeout=120
+        )
+        if proc.returncode != 0:
+            return SKIPPED, "could not reach GitHub"
+        for name in GSAP_SKILLS:
+            src = Path(tmp) / "skills" / name
+            if src.is_dir():
+                shutil.copytree(src, dst / name, dirs_exist_ok=True)
+        lic = Path(tmp) / "LICENSE"
+        if lic.exists():
+            for name in GSAP_SKILLS:
+                if (dst / name).is_dir():
+                    shutil.copy(lic, dst / name / "LICENSE")
+    return INSTALLED, f"{', '.join(GSAP_SKILLS)} (MIT, greensock/gsap-skills)"
+
+
+def install_motion() -> tuple[str, str]:
+    lock = motion_dir() / "package-lock.json"
+    cmd = ["npm", "ci" if lock.exists() else "install", "--no-audit", "--no-fund"]
+    env = dict(os.environ, HYPERFRAMES_NO_TELEMETRY="1", DO_NOT_TRACK="1")
+    proc = subprocess.run(cmd, cwd=motion_dir(), env=env, capture_output=True, text=True)
+    if proc.returncode != 0:
+        return FAILED, f"npm failed: {proc.stderr[-300:]}"
+    return INSTALLED, "HyperFrames, Anime.js, GSAP"
+
+
+def run(
+    ws: Workspace,
+    *,
+    check_only: bool = False,
+    force: bool = False,
+    perfil: str | None = None,
+    skip_models: bool = False,
+    skip_gsap_skills: bool = False,
+    progress: Progress | None = None,
+) -> dict[str, Any]:
+    """Check every step and, unless `check_only`, do what is missing (or everything with `force`)."""
+    say = progress or (lambda _msg: None)
+    steps: list[Step] = []
+
+    def todo(step: Step) -> bool:
+        return step.status == MISSING or (force and step.status != SKIPPED)
+
+    def announce(step: Step) -> None:
+        say(f"→ {MSG_INSTALLING} {step.name}")
+
+    ffmpeg = check_ffmpeg()
+    steps.append(ffmpeg)  # system package: installed by install.sh / install.ps1, only reported here
+
+    project = check_project(ws)
+    if not check_only and todo(project):
+        announce(project)
+        _ensure_project(ws, perfil, project)
+    steps.append(project)
+
+    claude = check_claude(ws)
+    if not check_only and claude.detail != "this is the Visier checkout itself" and todo(claude):
+        announce(claude)
+        _copy_claude(ws, claude)
+    steps.append(claude)
+
+    gsap = Step("gsap-skills", status=SKIPPED, detail="--skip-gsap-skills")
+    if not skip_gsap_skills:
+        gsap = check_gsap_skills(ws)
+        if not check_only and todo(gsap):
+            announce(gsap)
+            gsap.status, gsap.detail = install_gsap_skills(ws.root / ".claude" / "skills")
+            gsap.items = []
+    steps.append(gsap)
+
+    motion = check_motion()
+    if not check_only and todo(motion):
+        announce(motion)
+        motion.status, motion.detail = install_motion()
+        motion.items = []
+    steps.append(motion)
+
+    model = Step("whisper-model", status=SKIPPED, detail="--skip-models")
+    if not skip_models:
+        model = check_whisper_model(perfil)
+        if not check_only and todo(model):
+            announce(model)
+            name = transcription_model(perfil)
+            try:
+                whisper_download(name)
+                model.status, model.detail = INSTALLED, f"downloaded '{name}'"
+            except Exception as exc:  # network or disk problems
+                model.status, model.detail = FAILED, f"could not download the model: {exc}"
+    steps.append(model)
+
+    return {
+        "check": check_only,
+        "force": force,
+        "ok": all(s.satisfied or not s.required for s in steps),
+        "steps": [s.to_dict() for s in steps],
+    }
+
+
+ASCII_MARKS = {"✓": "OK", "→": "->", "✗": "x"}
+
+
+def can_encode(text: str, encoding: str | None) -> bool:
+    """Whether a stream with this encoding can print `text` (Windows consoles often use cp1252)."""
+    try:
+        text.encode(encoding or "ascii")
+    except (UnicodeEncodeError, LookupError):
+        return False
+    return True
+
+
+def format_steps(report: dict[str, Any], *, ascii_only: bool = False) -> str:
+    """One line per step: ✓ fine (already there or done now), → missing, - skipped, ✗ failed.
+
+    `ascii_only` swaps the symbols for OK, -> and x, for terminals that cannot print them."""
+    lines = []
+    for s in report["steps"]:
+        status, name, detail = s["status"], s["name"], s["detail"]
+        if status == OK:
+            mark, text = "✓", f"{MSG_ALREADY} ({detail})" if detail else MSG_ALREADY
+        elif status == INSTALLED:
+            mark, text = "✓", f"installed ({detail})"
+        elif status == MISSING:
+            mark, text = "→", f"missing ({detail})"
+        elif status == SKIPPED:
+            mark, text = "-", f"skipped ({detail})"
+        else:
+            mark, text = "✗", detail
+        lines.append(f"{ASCII_MARKS.get(mark, mark) if ascii_only else mark} {name}: {text}")
+        if name == "claude-files" and status in (OK, INSTALLED):
+            prefix = f"{MSG_KEPT}: "  # files you edited stay as they are
+        elif status == MISSING:
+            prefix = "- "
+        else:
+            prefix = ""
+        if prefix:
+            lines += [f"    {prefix}{item}" for item in s["items"][:8]]
+            if len(s["items"]) > 8:
+                lines.append(f"    ... and {len(s['items']) - 8} more")
+        if s["fix"] and status in (MISSING, SKIPPED, FAILED):
+            lines.append(f"    Fix: {s['fix']}")
+    return "\n".join(lines)

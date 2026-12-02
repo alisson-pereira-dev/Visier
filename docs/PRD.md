@@ -106,6 +106,7 @@ O usuário acompanha tudo pelo Visier Studio.
 | RF-027 | Retomada de jobs a partir de checkpoints | 002, 014 |
 | RF-028 | Perfil do canal com estilo aprovado reaproveitado entre vídeos | 005 |
 | RF-029 | Skills criadas pelo processo de levantamento, adoção ou pesquisa com fontes | 015 |
+| RF-030 | Instalação idempotente: verifica antes de instalar, preserva arquivos editados, `--check` e `--force` | 016 |
 
 ## 9. Requisitos não funcionais
 
@@ -166,6 +167,7 @@ O usuário acompanha tudo pelo Visier Studio.
 - [013 Visier Studio](specs/013-visier-studio.md)
 - [014 CLI, instalação e comandos](specs/014-cli-instalacao-e-comandos.md)
 - [015 Skills: levantamento, pesquisa e governança](specs/015-skills.md)
+- [016 Instalação idempotente](specs/016-instalacao-idempotente.md)
 
 ## 14. ADRs
 

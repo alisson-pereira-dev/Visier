@@ -28,6 +28,8 @@ visier install                      # cria o workspace, os agentes e baixa o mod
 visier doctor                       # checa o ambiente e mede a velocidade desta máquina
 ```
 
+Pode rodar `visier install` de novo quando quiser: ele só faz o que falta e não sobrescreve arquivos que você editou em `.claude/`. Use `visier install --check` para ver o que falta sem mudar nada e `--force` para refazer tudo.
+
 ## 2. Colocar o material
 
 ```

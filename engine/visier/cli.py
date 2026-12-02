@@ -6,18 +6,17 @@ import argparse
 import json
 import os
 import shutil
-import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import __version__, edit, estimate, layout, machine, timeline
-from .config import CONFIG_NAME, DEFAULTS, load_config
+from . import __version__, edit, estimate, installer, layout, machine, timeline
+from .config import load_config
 from .errors import VisierError
 from .job import Job, create_or_open, list_jobs, open_job
 from .jsonio import read_json, write_json
-from .paths import claude_dir, data_dir, motion_dir, templates_dir
+from .paths import templates_dir
 from .timeutil import timecode
 from .workspace import Workspace, find_package, find_root, scan_inputs
 
@@ -78,83 +77,35 @@ def _resolve_job(ws: Workspace, ref: str) -> Job:
 
 
 def cmd_install(args: argparse.Namespace, ws: Workspace) -> Any:
-    report: dict[str, Any] = {"steps": []}
-    ws.ensure()
-    cfg = ws.root / CONFIG_NAME
-    if not cfg.exists():
-        write_json(cfg, {"platform": DEFAULTS["platform"], "hardwareProfile": args.perfil or "auto"})
-        report["steps"].append(f"created {CONFIG_NAME}")
-    src = claude_dir()
-    dst = ws.root / ".claude"
-    if src.resolve() != dst.resolve():
-        for sub in ("agents", "commands", "skills"):
-            if (src / sub).exists():
-                shutil.copytree(src / sub, dst / sub, dirs_exist_ok=True)
-        report["steps"].append("installed agents, commands and skills in .claude/")
-    project_claude = data_dir() / "project" / "CLAUDE.md"
-    if project_claude.exists() and not (ws.root / "CLAUDE.md").exists():
-        shutil.copy(project_claude, ws.root / "CLAUDE.md")
-        report["steps"].append("created CLAUDE.md (Producer rules)")
-    if not args.skip_gsap_skills:
-        report["steps"].append(_install_gsap_skills(ws.root / ".claude" / "skills"))
-    if shutil.which("npm") and machine._node_major() >= 22:
-        lock = motion_dir() / "package-lock.json"
-        cmd = ["npm", "ci" if lock.exists() else "install", "--no-audit", "--no-fund"]
-        env = dict(os.environ, HYPERFRAMES_NO_TELEMETRY="1", DO_NOT_TRACK="1")
-        proc = subprocess.run(cmd, cwd=motion_dir(), env=env, capture_output=True, text=True)
-        report["steps"].append(
-            "installed motion runtime (HyperFrames, Anime.js, GSAP)"
-            if proc.returncode == 0
-            else f"motion runtime failed: {proc.stderr[-300:]}"
-        )
+    """Idempotent: checks every step first and does only what is missing (spec 016)."""
+
+    def progress(msg: str) -> None:
+        if not args.json:
+            print(msg, file=sys.stderr, flush=True)
+
+    report = installer.run(
+        ws,
+        check_only=args.check,
+        force=args.force,
+        perfil=args.perfil,
+        skip_models=args.skip_models,
+        skip_gsap_skills=args.skip_gsap_skills,
+        progress=progress,
+    )
+    if args.check:
+        report["next"] = "Nothing was changed. Run `visier install` to set up what is missing."
     else:
-        report["steps"].append("skipped motion runtime: Node.js 22+ not found (editing still works)")
-    if not args.skip_models:
-        try:
-            from faster_whisper import WhisperModel
-
-            profile = args.perfil or machine.choose_profile(machine.total_ram_gb(), os.cpu_count() or 1, False)
-            model = machine.PROFILE_MODELS[profile]
-            WhisperModel(model, device="cpu", compute_type="int8")
-            report["steps"].append(f"downloaded transcription model '{model}'")
-        except ImportError:
-            report["steps"].append("transcription not installed: pip install 'visier[transcribe]'")
-        except Exception as exc:  # network or disk problems
-            report["steps"].append(f"could not download the transcription model: {exc}")
-    report["next"] = "Run `visier doctor`, then put a video in workspace/input/ and ask Claude Code: /editar"
-    _emit(args, report, "\n".join(f"- {s}" for s in report["steps"]) + f"\n\n{report['next']}")
-
-
-GSAP_SKILLS_REPO = "https://github.com/greensock/gsap-skills.git"
-GSAP_SKILLS = ("gsap-core", "gsap-timeline", "gsap-performance")
-
-
-def _install_gsap_skills(dst: Path) -> str:
-    """Official GreenSock skills (MIT) used by tool-gsap; optional, skipped without git or network."""
-    import tempfile
-
-    if not shutil.which("git"):
-        return "skipped official GSAP skills: git not found"
-    with tempfile.TemporaryDirectory() as tmp:
-        proc = subprocess.run(
-            ["git", "clone", "-q", "--depth", "1", GSAP_SKILLS_REPO, tmp], capture_output=True, text=True, timeout=120
-        )
-        if proc.returncode != 0:
-            return "skipped official GSAP skills: could not reach GitHub"
-        for name in GSAP_SKILLS:
-            src = Path(tmp) / "skills" / name
-            if src.is_dir():
-                shutil.copytree(src, dst / name, dirs_exist_ok=True)
-        lic = Path(tmp) / "LICENSE"
-        if lic.exists():
-            for name in GSAP_SKILLS:
-                if (dst / name).is_dir():
-                    shutil.copy(lic, dst / name / "LICENSE")
-    return f"installed official GSAP skills ({', '.join(GSAP_SKILLS)}, MIT, greensock/gsap-skills)"
+        report["next"] = "Run `visier doctor`, then put a video in workspace/input/ and ask Claude Code: /editar"
+    ascii_only = not installer.can_encode("✓→✗", sys.stdout.encoding)
+    _emit(args, report, installer.format_steps(report, ascii_only=ascii_only) + "\n\n" + report["next"])
+    if args.check and not report["ok"]:
+        raise SystemExit(1)
 
 
 def cmd_doctor(args: argparse.Namespace, ws: Workspace) -> Any:
     rep = machine.doctor(run_benchmark=not args.no_bench)
+    rep["checks"].extend(installer.doctor_checks(ws))  # same checks as `visier install --check`
+    rep["ok"] = all(c["ok"] or c["optional"] for c in rep["checks"])
     lines = [
         f"Visier {__version__} · {rep['system']['os']} · {rep['system']['cores']} cores · "
         f"{rep['system']['ramGb']} GB RAM"
@@ -706,6 +657,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--perfil", choices=["leve", "padrao", "completo"])
     sp.add_argument("--skip-models", action="store_true")
     sp.add_argument("--skip-gsap-skills", action="store_true", help="do not fetch the official GSAP skills")
+    sp.add_argument(
+        "--check",
+        action="store_true",
+        help="only report what is missing and change nothing; exit 1 if a required step is missing",
+    )
+    sp.add_argument("--force", action="store_true", help="redo every step (files you edited in .claude/ are kept)")
     sp = add("doctor", cmd_doctor, "check the environment and benchmark this machine")
     sp.add_argument("--no-bench", action="store_true")
     sp = add("status", cmd_status, "list inputs and jobs, or show one job")

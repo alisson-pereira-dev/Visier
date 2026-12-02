@@ -46,6 +46,8 @@ sh install.sh my-channel
 
 Or manually: `pipx install "visier[full]"`, then `visier install` and `visier doctor` inside your project folder.
 
+Running the installer again is safe. `visier install` checks each step, does only what is missing and never overwrites files you edited in `.claude/`. `visier install --check` reports what is missing without changing anything (exit code 1 if a required step is missing), and `--force` redoes every step.
+
 ## Use
 
 Open Claude Code in the project folder:
