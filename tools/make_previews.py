@@ -1,11 +1,10 @@
 """Renders templates/<id>/preview.mp4: each template in 9:16 over a neutral background. Needs `visier install`."""
 
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-from visier import motion
+from visier import exe, motion
 from visier.jsonio import read_json
 
 ROOT = Path(__file__).resolve().parent.parent / "templates"
@@ -42,7 +41,7 @@ for d in sorted(ROOT.iterdir()):
     }
     with tempfile.TemporaryDirectory() as tmp:
         webm = motion.render_clip(clip, project, Path(tmp), engine="animejs", quality="draft")
-        subprocess.run(
+        exe.run_exe(
             [
                 "ffmpeg",
                 "-loglevel",

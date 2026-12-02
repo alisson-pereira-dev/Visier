@@ -5,14 +5,14 @@ from __future__ import annotations
 import os
 import platform
 import shutil
-import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 from typing import Any
 
-from . import ff
+from . import exe, ff
+from .errors import VisierError
 from .jsonio import read_json, write_json
 
 HW_ENCODERS = {
@@ -71,13 +71,12 @@ def _python_module(name: str) -> bool:
 
 
 def _node_major() -> int:
-    node = shutil.which("node")
-    if not node:
+    if not exe.resolve_exe("node"):
         return 0
-    out = subprocess.run([node, "--version"], capture_output=True, text=True).stdout.strip()
     try:
+        out = exe.run_exe(["node", "--version"], timeout=15).stdout.strip()
         return int(out.lstrip("v").split(".")[0])
-    except ValueError:
+    except (VisierError, ValueError):
         return 0
 
 
@@ -103,6 +102,24 @@ def choose_profile(ram_gb: float, cores: int, gpu: bool) -> str:
     if ram_gb >= 8 and cores >= 4:
         return "padrao"
     return "leve"
+
+
+PROFILES = tuple(PROFILE_MODELS)  # leve, padrao, completo
+
+
+def detected_profile() -> str:
+    """The profile this machine earns: what `visier doctor` measured, or RAM and cores when it has not run."""
+    saved = load_machine() or {}
+    return str(saved.get("profile") or choose_profile(total_ram_gb(), os.cpu_count() or 1, False))
+
+
+def resolve_profile(flag: str | None, config_value: str | None, detected: str) -> tuple[str, str]:
+    """(profile, source). Precedence: the --perfil flag, then `hardwareProfile` in the config, then detection."""
+    if flag:
+        return flag, "flag"
+    if config_value and config_value != "auto":
+        return config_value, "config"
+    return detected, "auto"
 
 
 def checks() -> list[dict[str, Any]]:
@@ -234,7 +251,7 @@ def benchmark(seconds: float = 4.0) -> dict[str, Any]:
     return result
 
 
-def doctor(run_benchmark: bool = True) -> dict[str, Any]:
+def doctor(run_benchmark: bool = True, *, flag: str | None = None, config_profile: str = "auto") -> dict[str, Any]:
     cores = os.cpu_count() or 1
     ram = round(total_ram_gb(), 1)
     gpu_encoders = detect_gpu_encoders() if ff.has_tool("ffmpeg") else []
@@ -249,7 +266,8 @@ def doctor(run_benchmark: bool = True) -> dict[str, Any]:
         "gpuEncoders": gpu_encoders,
         "browserGpu": bool(gpu_encoders),
     }
-    report["profile"] = choose_profile(ram, cores, bool(gpu_encoders))
+    detected = choose_profile(ram, cores, bool(gpu_encoders))
+    report["profile"], report["profileSource"] = resolve_profile(flag, config_profile, detected)
     report["transcriptionModel"] = PROFILE_MODELS[report["profile"]]
     if run_benchmark and ff.has_tool("ffmpeg"):
         report["benchmark"] = benchmark()
@@ -258,7 +276,9 @@ def doctor(run_benchmark: bool = True) -> dict[str, Any]:
         report["benchmark"]["transcribeRealtimeGuess"] = {"leve": 3.0, "padrao": 1.5, "completo": 1.0}[
             report["profile"]
         ]
-        write_json(machine_file(), report)
+        # machine.json records what the hardware earns; the flag and the config are applied when it is read.
+        saved = {**report, "profile": detected, "profileSource": "auto", "transcriptionModel": PROFILE_MODELS[detected]}
+        write_json(machine_file(), saved)
     report["ok"] = all(c["ok"] or c["optional"] for c in report["checks"])
     return report
 

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from . import ff
-from .machine import load_machine
+from .machine import load_machine, resolve_profile
 from .workspace import Package, Workspace
 
 # Tokens -----------------------------------------------------------------------------------------
@@ -132,7 +132,10 @@ def estimate_package(
     free_mb = shutil.disk_usage(ws.root).free / 1024**2
 
     machine = load_machine() or {}
-    gate, reasons = classify_gate(minutes, tok_hi, disk_mb, free_mb, machine, config)
+    profile = resolve_profile(None, config["hardwareProfile"], machine.get("profile") or "auto")[0]
+    # The config can set the profile even before `visier doctor` ran (then there is no benchmark either).
+    gate_machine = {**machine, "profile": profile} if profile != "auto" else machine
+    gate, reasons = classify_gate(minutes, tok_hi, disk_mb, free_mb, gate_machine, config)
     result: dict[str, Any] = {
         "package": pkg.name,
         "mode": pkg.mode,

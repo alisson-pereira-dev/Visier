@@ -50,16 +50,19 @@ class Env:
         real_which = shutil.which
 
         def which(name: str, *a: Any, **k: Any) -> str | None:
+            if name.startswith("/fake/"):  # already resolved, as shutil.which does for an existing path
+                return name
             return f"/fake/{name}" if name in ("npm", "git") else real_which(name, *a, **k)
 
         def fake_run(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
-            self.calls.append(list(cmd))
-            if cmd[0] == "npm":  # what `npm ci` leaves behind
+            tool = Path(cmd[0]).name  # the code runs tools by their resolved path, here /fake/npm
+            self.calls.append([tool, *cmd[1:]])
+            if tool == "npm":  # what `npm ci` leaves behind
                 for name, version in LOCKED.items():
                     manifest = motion / "node_modules" / name / "package.json"
                     manifest.parent.mkdir(parents=True, exist_ok=True)
                     manifest.write_text(json.dumps({"version": version}), encoding="utf-8")
-            elif cmd[0] == "git":  # a clone of greensock/gsap-skills
+            elif tool == "git":  # a clone of greensock/gsap-skills
                 for name in installer.GSAP_SKILLS:
                     skill = Path(cmd[-1]) / "skills" / name
                     skill.mkdir(parents=True, exist_ok=True)
@@ -473,10 +476,15 @@ def test_an_interrupted_manifest_write_leaves_the_old_manifest_and_no_temp_file(
         raise OSError("disk full")
 
     monkeypatch.setattr(os, "replace", boom)
-    with pytest.raises(OSError):
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as stop:
         main(["--json", "--root", str(env.root), "install", "--perfil", "leve"])
+    report = json.loads(capsys.readouterr().out)
     monkeypatch.undo()
 
+    assert stop.value.code == 1
+    claude = by_name(report)["claude-files"]
+    assert claude["status"] == "failed" and "disk full" in claude["detail"], "a step failure, not a traceback"
     assert env.mine(".visier-manifest.json").read_bytes() == old
     assert not list((env.root / ".claude").glob(".visier-manifest.json.*"))
 

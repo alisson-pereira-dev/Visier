@@ -53,6 +53,12 @@ def load_config(root: Path) -> dict[str, Any]:
             "Remove or rename them; see docs/specs/014-cli-instalacao-e-comandos.md.",
         )
     merged = _merge(DEFAULTS, data)
+    if merged["hardwareProfile"] not in ("auto", "leve", "padrao", "completo"):
+        raise ValidationFailed(
+            "config_invalid",
+            f"hardwareProfile must be auto, leve, padrao or completo, not {merged['hardwareProfile']!r}.",
+            f"Fix hardwareProfile in {CONFIG_NAME}.",
+        )
     green, yellow = merged["gates"]["green"], merged["gates"]["yellow"]
     if green["maxInputMinutes"] > yellow["maxInputMinutes"] or green["maxTokens"] > yellow["maxTokens"]:
         raise ValidationFailed(

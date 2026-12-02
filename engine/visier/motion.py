@@ -11,11 +11,10 @@ import json
 import os
 import re
 import shutil
-import subprocess
 from pathlib import Path
 from typing import Any
 
-from . import layout
+from . import exe, layout
 from .errors import MissingTool, VisierError
 from .jsonio import read_json
 from .paths import motion_dir, templates_dir
@@ -176,8 +175,9 @@ def hyperframes_cmd() -> list[str]:
     local = motion_dir() / "node_modules" / ".bin" / ("hyperframes.cmd" if os.name == "nt" else "hyperframes")
     if local.exists():
         return [str(local)]
-    if shutil.which("npx"):
-        return [shutil.which("npx") or "npx", "--no-install", "hyperframes"]
+    npx = exe.resolve_exe("npx")
+    if npx:
+        return [npx, "--no-install", "hyperframes"]
     raise MissingTool(
         "missing_hyperframes",
         "HyperFrames is not installed, so motion graphics cannot be rendered.",
@@ -241,7 +241,7 @@ def render_clip(
     if not gpu:
         # Without a GPU, Chrome's GPU probe can stall the first capture session (seen on llvmpipe).
         cmd.append("--no-browser-gpu")
-    proc = subprocess.run(cmd, cwd=comp, env=env, capture_output=True, text=True, timeout=timeout)
+    proc = exe.run_exe(cmd, cwd=comp, env=env, timeout=timeout)
     if proc.returncode != 0 or not out.exists():
         raise VisierError(
             "motion_render_failed",

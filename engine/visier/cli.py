@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import sys
+import traceback
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -31,13 +32,22 @@ def _ws(args: argparse.Namespace) -> Workspace:
     return Workspace(root)
 
 
+def _say(text: str) -> None:
+    """print() that survives a console which cannot encode some character (Windows cp1252, LANG=C)."""
+    encoding = sys.stdout.encoding or "ascii"
+    if not installer.can_encode(text, encoding):
+        text = text.encode(encoding, errors="replace").decode(encoding)
+    print(text)
+
+
 def _emit(args: argparse.Namespace, data: Any, text: str | None = None) -> None:
-    if args.json:
-        print(json.dumps(data, ensure_ascii=False, indent=2, default=str))
-    elif text is not None:
-        print(text)
+    if args.json or text is None:
+        out = json.dumps(data, ensure_ascii=False, indent=2, default=str)
+        if not installer.can_encode(out, sys.stdout.encoding):
+            out = json.dumps(data, ensure_ascii=True, indent=2, default=str)  # same data, \uXXXX escapes
+        print(out)
     else:
-        print(json.dumps(data, ensure_ascii=False, indent=2, default=str))
+        _say(text)
 
 
 def _progress(args: argparse.Namespace) -> Callable[[str, float], None]:
@@ -76,12 +86,31 @@ def _resolve_job(ws: Workspace, ref: str) -> Job:
 # Commands -------------------------------------------------------------------------------------------
 
 
+def _transcription_model(cfg: dict[str, Any], model_flag: str | None) -> str:
+    """--model, then transcription.model in the config, then the model of the profile in force:
+    hardwareProfile in the config, or what this machine earns."""
+    if model_flag:
+        return model_flag
+    if cfg["transcription"]["model"] != "auto":
+        return str(cfg["transcription"]["model"])
+    profile, _source = machine.resolve_profile(None, cfg["hardwareProfile"], machine.detected_profile())
+    return machine.PROFILE_MODELS[profile]
+
+
 def cmd_install(args: argparse.Namespace, ws: Workspace) -> Any:
     """Idempotent: checks every step first and does only what is missing (spec 016)."""
 
     def progress(msg: str) -> None:
-        if not args.json:
-            print(msg, file=sys.stderr, flush=True)
+        if args.json:
+            return
+        if not installer.can_encode(msg, sys.stderr.encoding):  # stderr would print "→" instead
+            for mark, plain in installer.ASCII_MARKS.items():
+                msg = msg.replace(mark, plain)
+        print(msg, file=sys.stderr, flush=True)
+
+    def on_error(exc: BaseException) -> None:
+        if args.debug:
+            traceback.print_exception(exc)
 
     report = installer.run(
         ws,
@@ -92,6 +121,7 @@ def cmd_install(args: argparse.Namespace, ws: Workspace) -> Any:
         skip_gsap_skills=args.skip_gsap_skills,
         overwrite_edited=args.overwrite_edited,
         progress=progress,
+        on_error=on_error,
     )
     if args.check:
         report["next"] = "Nothing was changed. Run `visier install` to set up what is missing."
@@ -99,13 +129,22 @@ def cmd_install(args: argparse.Namespace, ws: Workspace) -> Any:
         report["next"] = "Run `visier doctor`, then put a video in workspace/input/ and ask Claude Code: /editar"
     ascii_only = not installer.can_encode("✓→✗", sys.stdout.encoding)
     _emit(args, report, installer.format_steps(report, ascii_only=ascii_only) + "\n\n" + report["next"])
-    if args.check and not report["ok"]:
-        raise SystemExit(1)
+    if (args.check and not report["ok"]) or report["failed"]:
+        raise SystemExit(1)  # --check: a required step is missing; otherwise: a step failed (the others still ran)
 
 
 def cmd_doctor(args: argparse.Namespace, ws: Workspace) -> Any:
-    rep = machine.doctor(run_benchmark=not args.no_bench)
-    rep["checks"].extend(installer.doctor_checks(ws))  # same checks as `visier install --check`
+    config_error = None
+    try:
+        config_value = load_config(ws.root)["hardwareProfile"]
+    except VisierError as exc:  # a broken config must not stop the very command that diagnoses things
+        config_value, config_error = "auto", exc
+    rep = machine.doctor(run_benchmark=not args.no_bench, flag=args.perfil, config_profile=config_value)
+    if config_error:
+        rep["checks"].append(
+            {"name": "config", "ok": False, "detail": config_error.message, "fix": config_error.fix, "optional": False}
+        )
+    rep["checks"].extend(installer.doctor_checks(ws, args.perfil))  # same checks as `visier install --check`
     rep["ok"] = all(c["ok"] or c["optional"] for c in rep["checks"])
     lines = [
         f"Visier {__version__} · {rep['system']['os']} · {rep['system']['cores']} cores · "
@@ -115,7 +154,9 @@ def cmd_doctor(args: argparse.Namespace, ws: Workspace) -> Any:
         mark = "OK " if c["ok"] else ("-- " if c["optional"] else "XX ")
         lines.append(f"  {mark}{c['name']:<15} {c['detail']}" + (f"\n       Fix: {c['fix']}" if c["fix"] else ""))
     lines.append(f"  GPU encoders: {', '.join(rep['gpuEncoders']) or 'none (software x264)'}")
-    lines.append(f"  Profile: {rep['profile']} · transcription model: {rep['transcriptionModel']}")
+    lines.append(
+        f"  Profile: {rep['profile']} ({rep['profileSource']}) · transcription model: {rep['transcriptionModel']}"
+    )
     if "benchmark" in rep:
         b = rep["benchmark"]
         lines.append(
@@ -189,12 +230,7 @@ def cmd_ingest(args: argparse.Namespace, ws: Workspace) -> Any:
             f"Job is at gate {data['gate']} and was not approved.",
             f"Show the estimate to the user, then run `visier approve {job.id}`.",
         )
-    m = machine.load_machine() or {}
-    model = args.model or (
-        cfg["transcription"]["model"]
-        if cfg["transcription"]["model"] != "auto"
-        else m.get("transcriptionModel", "small")
-    )
+    model = _transcription_model(cfg, args.model)
     transcriber = None
     fake = os.environ.get("VISIER_FAKE_TRANSCRIPT")
     if fake:
@@ -644,6 +680,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--version", action="version", version=f"visier {__version__}")
     p.add_argument("--json", action="store_true", help="machine-readable output")
+    p.add_argument("--debug", action="store_true", help="show Python tracebacks instead of readable errors")
     p.add_argument("--root", help="project folder (default: search upward for workspace/)")
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -651,6 +688,7 @@ def build_parser() -> argparse.ArgumentParser:
         sp = sub.add_parser(name, help=help_)
         sp.set_defaults(fn=fn)
         sp.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+        sp.add_argument("--debug", action="store_true", default=argparse.SUPPRESS)
         sp.add_argument("--root", default=argparse.SUPPRESS)
         return sp
 
@@ -670,6 +708,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="replace files you edited in .claude/ with the packaged version (they are kept as <file>.new otherwise)",
     )
     sp = add("doctor", cmd_doctor, "check the environment and benchmark this machine")
+    sp.add_argument(
+        "--perfil", choices=["leve", "padrao", "completo"], help="hardware profile (else the config, else auto)"
+    )
     sp.add_argument("--no-bench", action="store_true")
     sp = add("status", cmd_status, "list inputs and jobs, or show one job")
     sp.add_argument("job", nargs="?")
@@ -785,6 +826,19 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     except KeyboardInterrupt:
         return 130
+    except Exception as exc:  # a bug or an OS error: say what happened, show the traceback only with --debug
+        if args.debug:
+            raise
+        err = VisierError(
+            "unexpected_error",
+            f"{type(exc).__name__}: {exc}",
+            "Run the same command again with --debug to see the traceback, and report it if it persists.",
+        )
+        if args.json:
+            print(json.dumps({"error": err.to_dict()}, ensure_ascii=False, indent=2))
+        else:
+            print(str(err), file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -12,7 +11,8 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-from .errors import MissingTool, VisierError
+from . import exe
+from .errors import VisierError
 
 FFMPEG_INSTALL_HINT = (
     "Install FFmpeg with your package manager: `winget install Gyan.FFmpeg` (Windows), "
@@ -30,16 +30,9 @@ LIBASS_FIX = (
 )
 
 
-def _tool(name: str) -> str:
-    path = shutil.which(name)
-    if not path:
-        raise MissingTool("missing_tool", f"{name} was not found on PATH.", FFMPEG_INSTALL_HINT)
-    return path
-
-
 def run_ffmpeg(args: list[str], *, timeout: float | None = None) -> subprocess.CompletedProcess[str]:
-    cmd = [_tool("ffmpeg"), "-hide_banner", "-nostdin", *args]
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    cmd = ["ffmpeg", "-hide_banner", "-nostdin", *args]
+    proc = exe.run_exe(cmd, fix=FFMPEG_INSTALL_HINT, timeout=timeout)
     if proc.returncode != 0:
         tail = "\n".join(proc.stderr.strip().splitlines()[-12:])
         raise VisierError(
@@ -52,8 +45,7 @@ def run_ffmpeg(args: list[str], *, timeout: float | None = None) -> subprocess.C
 
 
 def run_ffprobe(args: list[str]) -> str:
-    cmd = [_tool("ffprobe"), "-v", "error", *args]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    proc = exe.run_exe(["ffprobe", "-v", "error", *args], fix=FFMPEG_INSTALL_HINT)
     if proc.returncode != 0:
         raise VisierError(
             "ffprobe_failed",
@@ -197,7 +189,7 @@ def probe(path: Path) -> MediaInfo:
 
 @cache
 def ffmpeg_version() -> str:
-    proc = subprocess.run([_tool("ffmpeg"), "-version"], capture_output=True, text=True)
+    proc = exe.run_exe(["ffmpeg", "-version"], fix=FFMPEG_INSTALL_HINT)
     first = proc.stdout.splitlines()[0] if proc.stdout else ""
     match = re.search(r"ffmpeg version (\S+)", first)
     return match.group(1) if match else "unknown"
@@ -205,7 +197,7 @@ def ffmpeg_version() -> str:
 
 @cache
 def encoders() -> frozenset[str]:
-    proc = subprocess.run([_tool("ffmpeg"), "-hide_banner", "-encoders"], capture_output=True, text=True)
+    proc = exe.run_exe(["ffmpeg", "-hide_banner", "-encoders"], fix=FFMPEG_INSTALL_HINT)
     names = set()
     for line in proc.stdout.splitlines():
         parts = line.split()
@@ -216,7 +208,7 @@ def encoders() -> frozenset[str]:
 
 @cache
 def filters() -> frozenset[str]:
-    proc = subprocess.run([_tool("ffmpeg"), "-hide_banner", "-filters"], capture_output=True, text=True)
+    proc = exe.run_exe(["ffmpeg", "-hide_banner", "-filters"], fix=FFMPEG_INSTALL_HINT)
     names = set()
     for line in proc.stdout.splitlines():
         parts = line.split()
@@ -231,4 +223,4 @@ def has_filter(name: str) -> bool:
 
 
 def has_tool(name: str) -> bool:
-    return shutil.which(name) is not None
+    return exe.resolve_exe(name) is not None

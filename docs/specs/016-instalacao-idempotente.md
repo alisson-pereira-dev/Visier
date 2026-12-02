@@ -50,7 +50,25 @@ Por arquivo empacotado, com P = sha256 do empacotado, C = do arquivo do projeto 
 - `--check`: só relata. Não escreve nada, não roda `npm`, `git` nem baixa modelo. Sai com código 1 se faltar uma etapa obrigatória.
 - `--force`: refaz todas as etapas (`npm ci`, clone das skills da GSAP, download do modelo, cópia do que falta). Não sobrescreve arquivos editados.
 - `--overwrite-edited`: também substitui os arquivos de `.claude/` que o usuário editou.
+- `--debug` (global): mostra o traceback em vez da mensagem legível.
 - `--json`: o relatório é `{check, force, ok, steps: [{name, required, status, detail, fix, items}], next}`.
+
+## Ferramentas externas e falhas por etapa
+
+- Todo processo externo (`ffmpeg`, `ffprobe`, `npm`, `npx`, `node`, `git`) roda por `engine/visier/exe.py`: `resolve_exe(nome)` usa `shutil.which` (que respeita o PATHEXT) e o comando roda pelo caminho devolvido. No Windows, `subprocess.run(["npm", ...])` falha com `FileNotFoundError`, porque o `CreateProcess` só tenta `.exe` e não acha o `npm.cmd`. A saída é lida em UTF-8, não na página de código do console.
+- Ferramenta ausente: a etapa fica `skipped` (`npm not found`, `git not found`), sem erro. Uma ferramenta que não inicia ou estoura o tempo (`tool_failed_to_start`, `tool_timeout`, com o comando em `details`) faz a etapa ficar `failed`, com a mensagem e o comando. As outras etapas continuam.
+- O `visier install` sai com código 1 se alguma etapa terminou `failed` (depois de mostrar tudo). `skipped` não conta.
+- Nenhum traceback cru: o `main()` da CLI transforma erro inesperado em `VisierError` (`unexpected_error`, código de saída 2). `--debug` mostra o traceback de verdade (nas etapas e no `main()`).
+- A saída nunca quebra por causa do console: se o stdout ou o stderr não codifica `✓ → ✗` ou algum caractere do JSON, cai para `OK -> x` e para escapes Unicode do JSON.
+
+## Perfil de hardware
+
+Precedência, em todo o código: flag `--perfil` > `hardwareProfile` no `visier.config.json` > detecção automática (o que o `visier doctor` mediu, ou RAM e núcleos se ele ainda não rodou). `hardwareProfile` só aceita `auto`, `leve`, `padrao` ou `completo`.
+
+- `visier doctor [--perfil X]` mostra `Profile: <x> (flag|config|auto)`. O `machine.json` guarda só o que o hardware merece, e a flag e o config são aplicados na leitura.
+- O modelo de transcrição do `ingest` é: `--model`, depois `transcription.model` do config (se não for `auto`), depois o modelo do perfil em vigor.
+- A estimativa (`visier estimate`) usa o mesmo perfil no portão do perfil leve.
+- `visier install --perfil X` grava o perfil no config só se ele ainda for `auto` (ou não existir). Se o config já tem outra escolha, ela fica, o install avisa (`keeps hardwareProfile '<x>'; --perfil <y> was not applied`) e o modelo baixado é o do config, que é o que o `ingest` vai usar.
 
 ## Scripts de instalação
 

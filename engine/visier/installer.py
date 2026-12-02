@@ -11,15 +11,15 @@ import hashlib
 import json
 import os
 import shutil
-import subprocess
 import tempfile
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import __version__, ff, machine
+from . import __version__, exe, ff, machine
 from .config import CONFIG_NAME, DEFAULTS
+from .errors import VisierError
 from .jsonio import write_json
 from .paths import claude_dir, data_dir, motion_dir
 from .workspace import ASSET_DIRS, Workspace
@@ -105,12 +105,29 @@ def project_claude_md() -> Path:
     return data_dir() / "project" / "CLAUDE.md"
 
 
-def check_project(ws: Workspace) -> Step:
-    """Config file, workspace folders and CLAUDE.md."""
+def config_profile(ws: Workspace) -> str:
+    """`hardwareProfile` as written in visier.config.json; "auto" when it is absent, invalid or the file unreadable.
+
+    (An invalid value is reported by `visier doctor`; here it must not break the install.)"""
+    try:
+        value = json.loads((ws.root / CONFIG_NAME).read_text(encoding="utf-8")).get("hardwareProfile", "auto")
+    except (OSError, ValueError, AttributeError):
+        return "auto"
+    return value if value in ("auto", *machine.PROFILES) else "auto"
+
+
+def check_project(ws: Workspace, perfil: str | None = None) -> Step:
+    """Config file, workspace folders and CLAUDE.md. `perfil` is the --perfil flag of `visier install`."""
     step = Step("project", required=True)
     missing = []
     if not (ws.root / CONFIG_NAME).exists():
         missing.append(CONFIG_NAME)
+    elif perfil:
+        current = config_profile(ws)
+        if current == "auto" and perfil != "auto":
+            missing.append(f"{CONFIG_NAME}: hardwareProfile auto -> {perfil}")
+        elif current not in ("auto", perfil):  # an earlier choice: never overwritten without being asked
+            step.data["profileKept"] = [current, perfil]
     folders = [ws.input, ws.jobs, ws.output, ws.profiles, ws.state, *(ws.assets / sub for sub in ASSET_DIRS)]
     missing += [str(d.relative_to(ws.root).as_posix()) for d in folders if not d.is_dir()]
     if project_claude_md().exists() and not (ws.root / "CLAUDE.md").exists():
@@ -281,7 +298,11 @@ def _locked_versions() -> dict[str, str]:
 
 def check_motion() -> Step:
     step = Step("motion")
-    if not (shutil.which("npm") and machine._node_major() >= 22):
+    if not exe.resolve_exe("npm"):
+        step.status, step.detail = SKIPPED, "npm not found (editing still works)"
+        step.fix = "Motion graphics need Node.js 22+ with npm (https://nodejs.org)."
+        return step
+    if machine._node_major() < 22:
         step.status, step.detail = SKIPPED, "Node.js 22+ not found (editing still works)"
         step.fix = "Motion graphics need Node.js 22+ (https://nodejs.org)."
         return step
@@ -320,18 +341,19 @@ def whisper_download(model: str) -> None:
     download_model(model)
 
 
-def transcription_model(perfil: str | None) -> str:
-    profile = perfil or machine.choose_profile(machine.total_ram_gb(), os.cpu_count() or 1, False)
+def transcription_model(ws: Workspace, perfil: str | None) -> str:
+    """The model of the profile in force: --perfil, then hardwareProfile in the config, then the detected one."""
+    profile, _source = machine.resolve_profile(perfil, config_profile(ws), machine.detected_profile())
     return machine.PROFILE_MODELS[profile]
 
 
-def check_whisper_model(perfil: str | None) -> Step:
+def check_whisper_model(ws: Workspace, perfil: str | None) -> Step:
     step = Step("whisper-model")
     if not machine._python_module("faster_whisper"):
         step.status, step.detail = SKIPPED, "faster-whisper not installed"
         step.fix = "pip install 'visier[transcribe]' (or provide subtitles next to the video)."
         return step
-    model = transcription_model(perfil)
+    model = transcription_model(ws, perfil)
     if whisper_cached(model):
         step.detail = f"'{model}' {MSG_IN_CACHE}"
     else:
@@ -342,7 +364,13 @@ def check_whisper_model(perfil: str | None) -> Step:
 def doctor_checks(ws: Workspace, perfil: str | None = None) -> list[dict[str, Any]]:
     """The same checks as `visier install --check`, in the shape `visier doctor` prints. All optional there."""
     out = []
-    steps = (check_project(ws), check_claude(ws), check_motion(), check_gsap_skills(ws), check_whisper_model(perfil))
+    steps = (
+        check_project(ws, perfil),
+        check_claude(ws),
+        check_motion(),
+        check_gsap_skills(ws),
+        check_whisper_model(ws, perfil),
+    )
     for step in steps:
         out.append(
             {
@@ -359,15 +387,19 @@ def doctor_checks(ws: Workspace, perfil: str | None = None) -> list[dict[str, An
 # Actions ----------------------------------------------------------------------------------------------
 
 
-def _ensure_project(ws: Workspace, perfil: str | None, step: Step) -> None:
+def _ensure_project(ws: Workspace, perfil: str | None) -> tuple[str, str]:
     ws.ensure()
     cfg = ws.root / CONFIG_NAME
     if not cfg.exists():
         write_json(cfg, {"platform": DEFAULTS["platform"], "hardwareProfile": perfil or "auto"})
+    elif perfil and perfil != "auto" and config_profile(ws) == "auto":
+        raw = json.loads(cfg.read_text(encoding="utf-8"))
+        raw["hardwareProfile"] = perfil  # only while it is still "auto": an earlier choice is not overwritten
+        write_json(cfg, raw)
     claude_md = project_claude_md()
     if claude_md.exists() and not (ws.root / "CLAUDE.md").exists():
         shutil.copy(claude_md, ws.root / "CLAUDE.md")
-    step.status, step.detail = INSTALLED, "config, workspace folders and CLAUDE.md"
+    return INSTALLED, "config, workspace folders and CLAUDE.md"
 
 
 def sync_claude(ws: Workspace, plan: ClaudePlan) -> None:
@@ -385,13 +417,11 @@ def sync_claude(ws: Workspace, plan: ClaudePlan) -> None:
 
 
 def install_gsap_skills(dst: Path) -> tuple[str, str]:
-    """Official GreenSock skills (MIT) used by tool-gsap. Returns (status, detail); optional, never raises."""
-    if not shutil.which("git"):
+    """Official GreenSock skills (MIT) used by tool-gsap. Returns (status, detail)."""
+    if not exe.resolve_exe("git"):
         return SKIPPED, "git not found"
     with tempfile.TemporaryDirectory() as tmp:
-        proc = subprocess.run(
-            ["git", "clone", "-q", "--depth", "1", GSAP_SKILLS_REPO, tmp], capture_output=True, text=True, timeout=120
-        )
+        proc = exe.run_exe(["git", "clone", "-q", "--depth", "1", GSAP_SKILLS_REPO, tmp], timeout=120)
         if proc.returncode != 0:
             return SKIPPED, "could not reach GitHub"
         for name in GSAP_SKILLS:
@@ -407,13 +437,25 @@ def install_gsap_skills(dst: Path) -> tuple[str, str]:
 
 
 def install_motion() -> tuple[str, str]:
+    npm = exe.resolve_exe("npm")  # npm.cmd on Windows: a bare "npm" is not found there
+    if not npm:
+        return SKIPPED, "npm not found"
     lock = motion_dir() / "package-lock.json"
-    cmd = ["npm", "ci" if lock.exists() else "install", "--no-audit", "--no-fund"]
+    cmd = [npm, "ci" if lock.exists() else "install", "--no-audit", "--no-fund"]
     env = dict(os.environ, HYPERFRAMES_NO_TELEMETRY="1", DO_NOT_TRACK="1")
-    proc = subprocess.run(cmd, cwd=motion_dir(), env=env, capture_output=True, text=True)
+    proc = exe.run_exe(cmd, cwd=motion_dir(), env=env, timeout=900)
     if proc.returncode != 0:
-        return FAILED, f"npm failed: {proc.stderr[-300:]}"
+        shown = " ".join(cmd[1:])
+        return FAILED, f"`npm {shown}` exited with code {proc.returncode}: {proc.stderr[-300:].strip()}"
     return INSTALLED, "HyperFrames, Anime.js, GSAP"
+
+
+def describe_error(exc: BaseException) -> str:
+    """One readable line for a failed step: what happened and, for tools, the command."""
+    if isinstance(exc, VisierError):
+        command = exc.details.get("command")
+        return exc.message if not command or command in exc.message else f"{exc.message} (command: {command})"
+    return f"{type(exc).__name__}: {exc}"
 
 
 def run(
@@ -426,8 +468,12 @@ def run(
     skip_gsap_skills: bool = False,
     overwrite_edited: bool = False,
     progress: Progress | None = None,
+    on_error: Callable[[BaseException], None] | None = None,
 ) -> dict[str, Any]:
-    """Check every step and, unless `check_only`, do what is missing (or everything with `force`)."""
+    """Check every step and, unless `check_only`, do what is missing (or everything with `force`).
+
+    A step that raises (a tool that cannot start, a timeout, a permission error) is reported as `failed` with the
+    message and the command, and the other steps still run. `on_error` receives the exception, for --debug."""
     say = progress or (lambda _msg: None)
     steps: list[Step] = []
 
@@ -437,59 +483,84 @@ def run(
     def announce(step: Step) -> None:
         say(f"→ {MSG_INSTALLING} {step.name}")
 
-    ffmpeg = check_ffmpeg()
-    steps.append(ffmpeg)  # system package: installed by install.sh / install.ps1, only reported here
+    def fail(step: Step, exc: Exception) -> Step:
+        step.status, step.detail, step.items = FAILED, describe_error(exc), []
+        step.fix = exc.fix if isinstance(exc, VisierError) else ""
+        if on_error:
+            on_error(exc)
+        return step
 
-    project = check_project(ws)
+    def checked(name: str, required: bool, check: Callable[[], Step]) -> Step:
+        try:
+            return check()
+        except Exception as exc:
+            return fail(Step(name, required=required), exc)
+
+    def attempt(step: Step, action: Callable[[], tuple[str, str]]) -> None:
+        announce(step)
+        try:
+            step.status, step.detail = action()
+            step.items, step.fix = [], ""
+        except Exception as exc:
+            fail(step, exc)
+
+    steps.append(checked("ffmpeg", True, check_ffmpeg))  # a system package: install.sh / install.ps1 install it
+
+    project = checked("project", True, lambda: check_project(ws, perfil))
+    if "profileKept" in project.data:
+        current, wanted = project.data["profileKept"]
+        say(f"! {CONFIG_NAME} keeps hardwareProfile '{current}'; --perfil {wanted} was not applied (edit the file).")
     if not check_only and todo(project):
-        announce(project)
-        _ensure_project(ws, perfil, project)
+        attempt(project, lambda: _ensure_project(ws, perfil))
     steps.append(project)
+    # A --perfil that was not applied (the config keeps an earlier choice) does not pick the model either:
+    # `visier ingest` will read the config, so that is the model worth downloading.
+    model_profile = None if "profileKept" in project.data else perfil
 
-    if claude_dir().resolve() == (ws.root / ".claude").resolve():
-        claude = check_claude(ws)  # the Visier checkout itself: nothing to copy
-    else:
-        plan = claude_plan(ws, overwrite_edited=overwrite_edited and not check_only)
-        claude = claude_step(plan)
-        if not check_only and plan.pending:
-            announce(claude)
-            sync_claude(ws, plan)
-            claude = claude_step(plan, done=True)
+    try:
+        if claude_dir().resolve() == (ws.root / ".claude").resolve():
+            claude = check_claude(ws)  # the Visier checkout itself: nothing to copy
+        else:
+            plan = claude_plan(ws, overwrite_edited=overwrite_edited and not check_only)
+            claude = claude_step(plan)
+            if not check_only and plan.pending:
+                announce(claude)
+                sync_claude(ws, plan)
+                claude = claude_step(plan, done=True)
+    except Exception as exc:
+        claude = fail(Step("claude-files", required=True), exc)
     steps.append(claude)
 
     gsap = Step("gsap-skills", status=SKIPPED, detail="--skip-gsap-skills")
     if not skip_gsap_skills:
-        gsap = check_gsap_skills(ws)
+        gsap = checked("gsap-skills", False, lambda: check_gsap_skills(ws))
         if not check_only and todo(gsap):
-            announce(gsap)
-            gsap.status, gsap.detail = install_gsap_skills(ws.root / ".claude" / "skills")
-            gsap.items = []
+            attempt(gsap, lambda: install_gsap_skills(ws.root / ".claude" / "skills"))
     steps.append(gsap)
 
-    motion = check_motion()
+    motion = checked("motion", False, check_motion)
     if not check_only and todo(motion):
-        announce(motion)
-        motion.status, motion.detail = install_motion()
-        motion.items = []
+        attempt(motion, install_motion)
     steps.append(motion)
 
     model = Step("whisper-model", status=SKIPPED, detail="--skip-models")
     if not skip_models:
-        model = check_whisper_model(perfil)
+        model = checked("whisper-model", False, lambda: check_whisper_model(ws, model_profile))
         if not check_only and todo(model):
-            announce(model)
-            name = transcription_model(perfil)
-            try:
+
+            def download() -> tuple[str, str]:
+                name = transcription_model(ws, model_profile)
                 whisper_download(name)
-                model.status, model.detail = INSTALLED, f"downloaded '{name}'"
-            except Exception as exc:  # network or disk problems
-                model.status, model.detail = FAILED, f"could not download the model: {exc}"
+                return INSTALLED, f"downloaded '{name}'"
+
+            attempt(model, download)
     steps.append(model)
 
     return {
         "check": check_only,
         "force": force,
         "ok": all(s.satisfied or not s.required for s in steps),
+        "failed": [s.name for s in steps if s.status == FAILED],
         "steps": [s.to_dict() for s in steps],
     }
 
@@ -537,6 +608,9 @@ def format_steps(report: dict[str, Any], *, ascii_only: bool = False) -> str:
             mark, text = "✗", detail
         lines.append(f"{ASCII_MARKS.get(mark, mark) if ascii_only else mark} {name}: {text}")
         notes = _file_notes(s["data"], check=report["check"]) if name == "claude-files" else []
+        if "profileKept" in s["data"]:
+            kept_profile, flag = s["data"]["profileKept"]
+            notes.append(f"hardwareProfile stays '{kept_profile}' (--perfil {flag} not applied)")
         notes += [f"- {item}" for item in s["items"]] if status == MISSING else []
         lines += [f"    {n}" for n in notes[:12]]
         if len(notes) > 12:

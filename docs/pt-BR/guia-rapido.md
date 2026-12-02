@@ -30,6 +30,14 @@ visier doctor                       # checa o ambiente e mede a velocidade desta
 
 Pode rodar `visier install` de novo quando quiser, inclusive depois de `pipx upgrade visier`: ele só faz o que falta. Use `visier install --check` para ver o que falta sem mudar nada e `--force` para refazer tudo.
 
+### Perfil de hardware
+
+O perfil (`leve`, `padrao` ou `completo`) escolhe o modelo de transcrição. A ordem é: `--perfil` na linha de comando, depois `hardwareProfile` no `visier.config.json`, depois o automático. O `visier doctor` mostra qual está valendo, por exemplo `Profile: leve (config)`. O `visier install --perfil leve` só grava o perfil no config se ele ainda estiver `auto`; uma escolha anterior não é sobrescrita, e o install avisa. `--model` na transcrição continua mandando em tudo.
+
+### Se algo falhar
+
+Cada etapa do install que falha aparece como `✗ <etapa>: <mensagem e comando>`, as outras seguem, e o comando sai com código 1. Um programa que não está instalado (`npm`, `git`) só deixa a etapa como `skipped`. Para ver o traceback completo, rode com `--debug` (`visier --debug install`).
+
 ### Atualizações dos agentes, comandos e skills
 
 O `visier install` guarda em `.claude/.visier-manifest.json` o hash de cada arquivo que copiou. É assim que ele separa o que você editou do que não editou:

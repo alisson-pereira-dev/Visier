@@ -89,6 +89,27 @@ jobs:
           mypy
       - name: Fast tests
         run: pytest -m "not slow" -q
+      - name: Real install (no simulation)
+        # Runs the installer for real, with a real npm: a bare "npm" was not found on Windows (npm.cmd).
+        if: matrix.python == '3.13'
+        shell: bash
+        run: |
+          set -e
+          project="$RUNNER_TEMP/visier-project"
+          mkdir "$project" && cd "$project"
+          visier install --skip-models --skip-gsap-skills
+          visier install --skip-models --skip-gsap-skills --json > second.json  # nothing left to redo
+          visier install --check --skip-models --skip-gsap-skills --json > check.json  # exit code 0
+          python - <<'PY'
+          import json
+          second = json.load(open("second.json", encoding="utf-8"))
+          assert all(s["status"] in ("ok", "skipped") for s in second["steps"]), second["steps"]
+          check = json.load(open("check.json", encoding="utf-8"))
+          status = {s["name"]: s["status"] for s in check["steps"]}
+          assert check["ok"], status
+          assert status["motion"] == "ok", status
+          print(status)
+          PY
       - name: Media tests (FFmpeg)
         id: media
         shell: bash
