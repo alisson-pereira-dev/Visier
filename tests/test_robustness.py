@@ -340,3 +340,42 @@ def test_progress_lines_stay_readable_on_a_console_that_cannot_print_the_arrow(
     sys.stderr.flush()
     err = raw.getvalue().decode("cp1252")
     assert "-> installing project" in err and "\u2192" not in err
+
+
+# A working folder is not the repository ------------------------------------------------------------------------
+
+
+def make_it_look_like_the_repository(root: Path) -> None:
+    (root / "engine" / "visier").mkdir(parents=True)
+    (root / "engine" / "visier" / "__init__.py").write_text("", encoding="utf-8")
+    (root / "pyproject.toml").write_text('[project]\nname = "visier"\n', encoding="utf-8")
+
+
+def test_install_inside_the_visier_repository_warns_and_still_works(env: Env, capsys):
+    make_it_look_like_the_repository(env.root)
+    capsys.readouterr()
+    assert main(["--root", str(env.root), "install", "--perfil", "leve"]) == 0
+    captured = capsys.readouterr()
+    assert "! This folder is the Visier repository, which is only for developing Visier" in captured.err
+    assert captured.err.count("Visier repository") == 1, "said once, before the work starts"
+    assert "mkdir my-videos && cd my-videos && visier install" in captured.err
+
+    report = env.install(capsys)  # --json carries it too, and the install itself went ahead
+    assert report["warnings"] == [installer.CHECKOUT_WARNING] and report["failed"] == []
+
+
+def test_install_in_a_working_folder_does_not_warn(env: Env, capsys):
+    capsys.readouterr()
+    assert main(["--root", str(env.root), "install", "--perfil", "leve"]) == 0
+    captured = capsys.readouterr()
+    assert "Visier repository" not in captured.err + captured.out
+    assert env.install(capsys)["warnings"] == []
+
+
+def test_the_real_checkout_is_recognised_and_a_plain_folder_is_not(tmp_path: Path):
+    root = Path(installer.__file__).resolve().parents[2]
+    if (root / "pyproject.toml").exists():  # running from the repository, not from an installed wheel
+        assert installer.is_visier_checkout(root)
+    assert not installer.is_visier_checkout(tmp_path)
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "other"\n', encoding="utf-8")
+    assert not installer.is_visier_checkout(tmp_path)

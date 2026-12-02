@@ -2,6 +2,8 @@
 
 ## 1. Instalar
 
+> **Uma pasta sua, separada do repositório.** Quem usa o Visier cria uma pasta de trabalho (por exemplo, `meus-videos`) e roda o `visier install` lá dentro. A pasta do repositório do Visier é só para desenvolvimento: se você rodar o install nela, ele mostra um aviso.
+
 Você precisa de Python 3.11+ e do FFmpeg. Node.js 22+ é opcional (só para motion graphics).
 
 O FFmpeg precisa ter a **libass** (filtro `ass`), usada para queimar as legendas. O instalador cuida disso; se instalar à mão:

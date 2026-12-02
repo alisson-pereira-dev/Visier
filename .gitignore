@@ -1,10 +1,14 @@
-# Conteúdo do usuário nunca vai para o repositório
-workspace/input/*
-workspace/output/*
-workspace/jobs/*
-workspace/assets/**/*
-!workspace/assets/**/
+# Conteúdo do usuário nunca vai para o repositório: workspace/ só existe como pastas vazias (.gitkeep)
+workspace/**
+!workspace/**/
 !workspace/**/.gitkeep
+
+# O que um `visier install` cria numa pasta de trabalho. Quem USA o Visier trabalha numa pasta separada,
+# mas se alguém rodar o install aqui, no repositório, nada disso deve entrar.
+/visier.config.json
+.claude/skills/gsap-*/
+.claude/.visier-manifest.json
+.claude/**/*.new
 
 # Python
 __pycache__/
@@ -27,7 +31,3 @@ node_modules/
 # Sistema
 .DS_Store
 Thumbs.db
-workspace/.visier/
-workspace/profiles/*
-!workspace/profiles/.gitkeep
-.ruff_cache/

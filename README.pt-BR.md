@@ -46,6 +46,17 @@ sh install.sh meu-canal
 
 Ou manualmente: `pipx install "visier[full]"`, depois `visier install` e `visier doctor` na pasta do projeto.
 
+### Use numa pasta sua
+
+O Visier trabalha numa **pasta de trabalho separada**, que você cria para os seus vídeos. Este repositório é só para desenvolver o próprio Visier: não rode o `visier install` dentro dele (ele avisa se você rodar).
+
+```bash
+mkdir meus-videos && cd meus-videos
+visier install        # cria workspace/, os agentes e o visier.config.json aqui mesmo
+```
+
+Abra o Claude Code nessa pasta e ponha os vídeos em `workspace/input/`.
+
 Rodar o instalador de novo é seguro. O `visier install` confere cada etapa, faz só o que falta e nunca sobrescreve arquivos que você editou em `.claude/`. O `visier install --check` mostra o que falta sem alterar nada (código de saída 1 se faltar uma etapa obrigatória), e o `--force` refaz todas as etapas.
 
 ## Uso

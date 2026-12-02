@@ -19,6 +19,8 @@ pytest                                              # everything (renders real m
 ruff check engine tests tools && ruff format --check engine tests tools && mypy
 ```
 
+To try Visier as a user would, make a working folder outside the clone (`mkdir ~/try-visier && cd ~/try-visier && visier install`). Do not run `visier install` inside the clone: it warns you, and the `.gitignore` keeps what it creates out of the repository.
+
 Tests generate their media with FFmpeg; no binary fixtures are committed. Tests never call an LLM or the network.
 
 ## Contributing a template

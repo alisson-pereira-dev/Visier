@@ -46,6 +46,17 @@ sh install.sh my-channel
 
 Or manually: `pipx install "visier[full]"`, then `visier install` and `visier doctor` inside your project folder.
 
+### Use it in a folder of your own
+
+Visier works in a **separate working folder** that you create for your videos. This repository is only for developing Visier itself: do not run `visier install` inside it (it warns you if you do).
+
+```bash
+mkdir my-videos && cd my-videos
+visier install        # creates workspace/, the agents and visier.config.json right here
+```
+
+Open Claude Code in that folder and put your videos in `workspace/input/`.
+
 Running the installer again is safe. `visier install` checks each step, does only what is missing and never overwrites files you edited in `.claude/`. `visier install --check` reports what is missing without changing anything (exit code 1 if a required step is missing), and `--force` redoes every step.
 
 ## Use

@@ -91,7 +91,7 @@ jobs:
         run: pytest -m "not slow" -q
       - name: Real install (no simulation)
         # Runs the installer for real, with a real npm: a bare "npm" was not found on Windows (npm.cmd).
-        if: matrix.python == '3.13'
+        # In every job of the matrix, so whichever macOS runner GitHub grants covers it.
         shell: bash
         run: |
           set -e

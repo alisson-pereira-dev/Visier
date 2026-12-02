@@ -88,6 +88,23 @@ def sha256(path: Path) -> str:
 # Checks: read-only ------------------------------------------------------------------------------------
 
 
+CHECKOUT_WARNING = (
+    "This folder is the Visier repository, which is only for developing Visier. To use Visier, make a separate "
+    "working folder: `mkdir my-videos && cd my-videos && visier install`."
+)
+
+
+def is_visier_checkout(root: Path) -> bool:
+    """The Visier repository itself (for developing Visier), as opposed to a working folder of someone using it."""
+    pyproject = root / "pyproject.toml"
+    if not ((root / "engine" / "visier" / "__init__.py").is_file() and pyproject.is_file()):
+        return False
+    try:
+        return 'name = "visier"' in pyproject.read_text(encoding="utf-8")
+    except OSError:
+        return False
+
+
 def check_ffmpeg() -> Step:
     step = Step("ffmpeg", required=True)
     if not (ff.has_tool("ffmpeg") and ff.has_tool("ffprobe")):
@@ -476,6 +493,9 @@ def run(
     message and the command, and the other steps still run. `on_error` receives the exception, for --debug."""
     say = progress or (lambda _msg: None)
     steps: list[Step] = []
+    warnings = [CHECKOUT_WARNING] if is_visier_checkout(ws.root) else []
+    for warning in warnings:
+        say(f"! {warning}")
 
     def todo(step: Step) -> bool:
         return step.status == MISSING or (force and step.status != SKIPPED)
@@ -561,6 +581,7 @@ def run(
         "force": force,
         "ok": all(s.satisfied or not s.required for s in steps),
         "failed": [s.name for s in steps if s.status == FAILED],
+        "warnings": warnings,
         "steps": [s.to_dict() for s in steps],
     }
 
