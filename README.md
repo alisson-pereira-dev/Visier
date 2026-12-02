@@ -1,5 +1,10 @@
 # Visier
 
+[![CI](https://github.com/alisson-pereira-dev/Visier/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/alisson-pereira-dev/Visier/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python](https://img.shields.io/badge/python-3.11%20%7C%203.13-blue)
+![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey)
+
 **An open-source video editing team for your coding agent.**
 
 Visier turns Claude Code into a video production crew: a Producer that orchestrates 13 specialised agents (director, art director, scriptwriter, editor, motion designer, caption designer, sound designer, B-roll curator, reviewer and more), backed by researched skills and a local engine built on FFmpeg, faster-whisper and HyperFrames.

@@ -1,5 +1,10 @@
 # Visier
 
+[![CI](https://github.com/alisson-pereira-dev/Visier/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/alisson-pereira-dev/Visier/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python](https://img.shields.io/badge/python-3.11%20%7C%203.13-blue)
+![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey)
+
 **Uma equipe de edição de vídeo open source para o seu agente de código.**
 
 O Visier transforma o Claude Code numa equipe de produção: um Produtor que orquestra 13 agentes especializados (diretor, diretor de arte, roteirista, editor, motion designer, legendador, sonoplasta, curador de B-roll, revisor e outros), apoiados em skills pesquisadas e num motor local sobre FFmpeg, faster-whisper e HyperFrames.
