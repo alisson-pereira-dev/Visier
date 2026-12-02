@@ -19,12 +19,15 @@ dependencies = [
 
 [project.optional-dependencies]
 # Transcription. The model is downloaded on first use by `visier install`.
-transcribe = ["faster-whisper>=1.1"]
+# av is pinned below 17: faster-whisper 1.2.1 breaks with PyAV 19 (which pip would otherwise pick), so keep it on
+# the versions it was built for until faster-whisper supports the new PyAV.
+transcribe = ["faster-whisper>=1.1", "av<17"]
 # Face detection for reframing and layout (OpenCV ships Haar cascades, BSD/Apache).
 vision = ["opencv-python-headless>=4.9,<5"]
 # Script readers for DOCX and PDF roteiros.
 docs = ["python-docx>=1.1", "pypdf>=4.0"]
-full = ["visier[transcribe,vision,docs]"]
+# Everything optional. av<17 is repeated on purpose: see the note on `transcribe`.
+full = ["visier[transcribe,vision,docs]", "av<17"]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10"]
 
 [project.scripts]
