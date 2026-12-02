@@ -184,6 +184,27 @@ def _add(pkg: Package, path: Path) -> None:
         pkg.scripts.append(path)
 
 
+def loose_videos(ws: Workspace) -> list[Path]:
+    """Videos lying directly in input/ (not in a subfolder). Each base name becomes its own package."""
+    if not ws.input.exists():
+        return []
+    return sorted(
+        e for e in ws.input.iterdir() if e.is_file() and not e.name.startswith(".") and classify(e) == "video"
+    )
+
+
+def input_hints(ws: Workspace) -> list[str]:
+    """Short tips about how the files in input/ are laid out."""
+    loose = loose_videos(ws)
+    if len(loose) < 2:
+        return []
+    shown = ", ".join(p.name for p in loose[:5]) + (", ..." if len(loose) > 5 else "")
+    return [
+        f"{len(loose)} videos are loose in workspace/input/ ({shown}), so each one is its own package. "
+        "To edit them together as one project, put them in a subfolder, for example workspace/input/my-project/."
+    ]
+
+
 def scan_inputs(ws: Workspace) -> list[Package]:
     """Subfolders of input/ are packages; loose files are grouped by base name (spec 001)."""
     packages: dict[str, Package] = {}

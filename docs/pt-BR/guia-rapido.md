@@ -72,6 +72,10 @@ workspace/input/aula.roteiro.md     roteiro (opcional: ajuda a escolher a melhor
 workspace/assets/...                logo, fontes, imagens, B-roll, música (veja o guia de assets)
 ```
 
+O `visier status` lista o que ele encontrou em `workspace/input/`.
+
+**Vários vídeos.** Cada vídeo solto em `workspace/input/` vira um pacote (um projeto) próprio, com o nome do arquivo; legenda e roteiro com o mesmo nome entram no pacote dele. Para editar vários vídeos **juntos, como um projeto só**, ponha-os numa subpasta, por exemplo `workspace/input/meu-curso/` com `parte1.mp4` e `parte2.mp4`: a subpasta é o pacote. Se houver dois ou mais vídeos soltos, o `visier status` mostra uma dica (`Tip: ...`) lembrando disso. Para apontar um pacote, use o nome dele (`visier estimate aula`), o caminho da subpasta ou, se só existir um pacote, a própria pasta `workspace/input`.
+
 ## 3. Pedir a edição no Claude Code
 
 Abra o Claude Code na pasta do projeto e use um comando:

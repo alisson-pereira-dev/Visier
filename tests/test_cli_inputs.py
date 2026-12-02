@@ -80,3 +80,47 @@ def test_input_not_found_with_an_empty_input_folder_says_where_to_put_the_files(
         find_package(ws, "workspace/input")
     assert err.value.code == "input_not_found"
     assert "workspace/input/" in err.value.fix and "visier status" in err.value.fix
+
+
+# visier status: loose videos ----------------------------------------------------------------------------------------
+
+
+def test_status_suggests_a_subfolder_when_several_videos_are_loose(ws: Workspace, capsys):
+    touch(ws.input / "a.mp4")
+    touch(ws.input / "b.mp4")
+    touch(ws.input / "b.srt")
+    capsys.readouterr()
+    assert main(["--root", str(ws.root), "status"]) == 0
+    out = capsys.readouterr().out
+    assert "Tip: 2 videos are loose in workspace/input/ (a.mp4, b.mp4)" in out
+    assert "each one is its own package" in out and "workspace/input/my-project/" in out
+
+    assert main(["--json", "--root", str(ws.root), "status"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert len(data["hints"]) == 1 and "subfolder" in data["hints"][0]
+    assert [p["name"] for p in data["inputs"]] == ["a", "b"]
+
+
+def test_status_has_no_tip_for_one_loose_video_or_for_a_subfolder(ws: Workspace, capsys):
+    touch(ws.input / "a.mp4")
+    touch(ws.input / "curso" / "parte1.mp4")
+    touch(ws.input / "curso" / "parte2.mp4")
+    capsys.readouterr()
+    assert main(["--json", "--root", str(ws.root), "status"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["hints"] == []
+    assert sorted(p["name"] for p in data["inputs"]) == ["a", "curso"]
+
+
+def test_the_tip_names_at_most_five_videos(ws: Workspace):
+    from visier.workspace import input_hints
+
+    for n in range(8):
+        touch(ws.input / f"v{n}.mp4")
+    (hint,) = input_hints(ws)
+    assert hint.startswith("8 videos are loose") and "v4.mp4, ..." in hint and "v5.mp4" not in hint
+
+
+def test_the_quick_guide_explains_loose_videos_and_subfolders():
+    guide = (Path(__file__).resolve().parents[1] / "docs" / "pt-BR" / "guia-rapido.md").read_text(encoding="utf-8")
+    assert "workspace/input/meu-curso/" in guide and "Tip:" in guide and "visier status" in guide

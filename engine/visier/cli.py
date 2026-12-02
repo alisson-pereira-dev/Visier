@@ -19,7 +19,7 @@ from .job import Job, create_or_open, list_jobs, open_job
 from .jsonio import read_json, write_json
 from .paths import templates_dir
 from .timeutil import timecode
-from .workspace import Workspace, find_package, find_root, scan_inputs
+from .workspace import Workspace, find_package, find_root, input_hints, scan_inputs
 
 Handler = Callable[[argparse.Namespace, Workspace], Any]
 
@@ -185,7 +185,9 @@ def cmd_status(args: argparse.Namespace, ws: Workspace) -> Any:
         f"  {p['name']} ({p['mode']})" + (f"  ! {p['problems'][0]}" if p["problems"] else "") for p in pkgs
     ]
     lines += ["Jobs:"] + [f"  {j['id']} · {j['current']} · v{j['versions']}" for j in jobs]
-    _emit(args, {"inputs": pkgs, "jobs": jobs}, "\n".join(lines))
+    hints = input_hints(ws)
+    lines += [f"Tip: {h}" for h in hints]
+    _emit(args, {"inputs": pkgs, "jobs": jobs, "hints": hints}, "\n".join(lines))
 
 
 def cmd_estimate(args: argparse.Namespace, ws: Workspace) -> Any:
