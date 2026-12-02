@@ -20,19 +20,13 @@ jobs:
       - name: FFmpeg
         if: runner.os != 'macOS'
         uses: FedericoCarboni/setup-ffmpeg@v3
-      - name: FFmpeg (macOS)
+      - name: FFmpeg (macOS, with libass)
         if: runner.os == 'macOS'
-        run: brew install ffmpeg
-      - name: Install
+        # The plain `ffmpeg` formula is built without libass, so it has no `ass` filter.
+        # `ffmpeg-full` is keg-only: put its bin first on PATH instead of linking over `ffmpeg`.
         run: |
-          python -m pip install -e ".[dev]"
-      - name: Lint and types
-        run: |
-          ruff check engine tests tools
-          ruff format --check engine tests tools
-          mypy
-      - name: Fast tests
-        run: pytest -m "not slow" -q
+          brew install ffmpeg-full
+          echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
       - name: FFmpeg diagnostics
         shell: bash
         run: |
@@ -46,6 +40,21 @@ jobs:
           cat "$RUNNER_TEMP/ffmpeg-diag.txt"
           body=$(tr -d '\r' < "$RUNNER_TEMP/ffmpeg-diag.txt" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
           echo "::notice title=FFmpeg diagnostics (${{ matrix.os }})::${body}"
+          # Fail early with a clear message instead of a raw "No such filter: 'ass'" deep in the tests.
+          if ! ffmpeg -hide_banner -filters 2>&1 | grep -qE " ass "; then
+            echo "::error title=FFmpeg has no libass (${{ matrix.os }})::This FFmpeg build has no 'ass' filter, which captions need. Install a build with libass."
+            exit 1
+          fi
+      - name: Install
+        run: |
+          python -m pip install -e ".[dev]"
+      - name: Lint and types
+        run: |
+          ruff check engine tests tools
+          ruff format --check engine tests tools
+          mypy
+      - name: Fast tests
+        run: pytest -m "not slow" -q
       - name: Media tests (FFmpeg)
         id: media
         shell: bash
