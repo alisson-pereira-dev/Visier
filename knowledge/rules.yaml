@@ -1,0 +1,288 @@
+# Visier craft rules — v0.2 draft
+#
+# One rule = one decision an agent makes and one way to check it.
+# Fields:
+#   id        stable id, cited by skills, QA reports and reviewer scores
+#   area      motion | editing | hook | type | captions | layout | color | sound
+#   rule      the instruction, one sentence, imperative
+#   params    the numbers the engine and templates read (single source of truth)
+#   check     machine  -> `visier qa --visual` measures it on rendered frames / timeline
+#             agent    -> the specialist answers it on the contact sheet (`visier look`)
+#             token    -> enforced by construction (templates may only use tokens)
+#   severity  error (blocks delivery) | warn (must be justified in the report)
+#   owner     the agent responsible for fixing it
+#   source    where the principle comes from
+#
+# Numbers are starting defaults. Change them here, never inside a skill or template.
+
+version: 0.2.0
+
+rules:
+
+  # ---------------------------------------------------------------- motion
+  - id: MOT-EASE-01
+    area: motion
+    rule: Entrances decelerate, exits accelerate; never animate text with linear easing.
+    params: { enter: ease.out, exit: ease.in, move: ease.inOut, forbidden: [linear] }
+    check: token
+    severity: error
+    owner: motion-designer
+    source: https://m1.material.io/motion/duration-easing.html
+
+  - id: MOT-DUR-01
+    area: motion
+    rule: Use only the kit's duration tokens.
+    params: { fast_ms: 200, base_ms: 400, slow_ms: 700, max_entrance_ms: 800 }
+    check: token
+    severity: error
+    owner: motion-designer
+    source: https://carbondesignsystem.com/elements/motion/overview/
+
+  - id: MOT-ANTIC-01
+    area: motion
+    rule: Large elements (title, counter, end screen) prepare before the main move.
+    params: { frames: [2, 4], scale_from: 0.95 }
+    check: agent
+    severity: warn
+    owner: motion-designer
+    source: https://ixdf.org/literature/article/ui-animation-how-to-apply-disney-s-12-principles-of-animation-to-ui-design
+
+  - id: MOT-STAGGER-01
+    area: motion
+    rule: Elements of the same group enter in reading order with a small offset.
+    params: { offset_frames: [2, 4] }
+    check: machine
+    severity: warn
+    owner: motion-designer
+    source: https://www.sap.com/design-system/fiori-design-web/v1-120/foundations/visual/motion-design
+
+  - id: MOT-HERO-01
+    area: motion
+    rule: At most one hero motion on screen at a time; everything else is quiet.
+    params: { max_hero_per_scene: 1 }
+    check: agent
+    severity: warn
+    owner: art-director
+    source: https://www.videomaker.com/article/c3/18022-typography-for-motion-graphic-design/
+
+  # ---------------------------------------------------------------- editing
+  - id: EDT-MURCH-01
+    area: editing
+    rule: Justify each cut by emotion, then story, then rhythm, then eye-trace, in that order.
+    params: { order: [emotion, story, rhythm, eye_trace, plane_2d, space_3d] }
+    check: agent
+    severity: warn
+    owner: editor
+    source: https://cloud.wikis.utexas.edu/wiki/spaces/rtf318/pages/80022510/Murch+s+Rule+of+Six
+
+  - id: EDT-PACE-01
+    area: editing
+    rule: In short-form, change something on screen every few seconds; nothing static too long.
+    params: { change_every_s: [2, 4], max_static_s: 5, formats: [reels, tiktok, shorts] }
+    check: machine
+    severity: warn
+    owner: editor
+    source: https://dev.to/wedgemethoddev/tiktok-hook-formulas-for-more-views-25-proven-patterns-that-stop-the-scroll-1ifn
+
+  - id: EDT-JUMP-01
+    area: editing
+    rule: A jump cut on a static talking head changes framing (punch-in or punch-out).
+    params: { min_scale_change: 0.10 }
+    check: machine
+    severity: error
+    owner: editor
+    source: https://www.backstage.com/magazine/article/types-of-cuts-in-film-75730/
+
+  - id: EDT-SPLIT-01
+    area: editing
+    rule: When continuous speech crosses a shot change, prefer a J or L cut to a hard cut.
+    params: { lead_frames: [4, 12] }
+    check: agent
+    severity: warn
+    owner: editor
+    source: https://vimeo.com/blog/post/j-cuts-l-cuts
+
+  - id: EDT-WORD-01
+    area: editing
+    rule: Never cut inside a word; cut points snap to silence on the waveform.
+    params: { snap_window_ms: 120, min_silence_db: -40 }
+    check: machine
+    severity: error
+    owner: editor
+    source: Visier test 2026-12-02 (Whisper word times up to 0.3 s late)
+
+  # ---------------------------------------------------------------- hook
+  - id: HOOK-01
+    area: hook
+    rule: The message or product is on screen within the first 3 seconds.
+    params: { deadline_s: 3 }
+    check: machine
+    severity: error
+    owner: scriptwriter
+    source: https://influencermarketinghub.com/viral-tiktok-hooks-examples/
+
+  - id: HOOK-02
+    area: hook
+    rule: Frame 1 already has on-screen text and motion; speech starts within half a second.
+    params: { text_by_frame: 1, speech_by_s: 0.5 }
+    check: machine
+    severity: warn
+    owner: editor
+    source: https://clutch.co/resources/what-makes-viewers-watch
+
+  - id: HOOK-03
+    area: hook
+    rule: The video works with sound off; the key message is written on screen.
+    params: {}
+    check: agent
+    severity: error
+    owner: caption-designer
+    source: https://wyzowl.com/kinetic-typography/
+
+  # ---------------------------------------------------------------- type & captions
+  - id: TYP-SIZES-01
+    area: type
+    rule: At most three type sizes per frame; the main message is the largest.
+    params: { max_sizes: 3 }
+    check: machine
+    severity: warn
+    owner: art-director
+    source: https://www.nngroup.com/articles/principles-visual-design/
+
+  - id: TYP-MIN-01
+    area: type
+    rule: No on-screen text smaller than the minimum for the format.
+    params: { min_px_at_1080w: { body: 42, caption: 54, title: 72 } }
+    check: machine
+    severity: error
+    owner: art-director
+    source: Visier test 2026-12-02 (end screen too small)
+
+  - id: CAP-CPS-01
+    area: captions
+    rule: Reading speed stays under the language limit.
+    params: { pt: 17, en: 17, unit: chars_per_second }
+    check: machine
+    severity: error
+    owner: caption-designer
+    source: https://backlothelp.netflix.com/hc/en-us/articles/216787938-Portuguese-Timed-Text-Style-Guide
+
+  - id: CAP-DUR-01
+    area: captions
+    rule: Each caption event lasts between 5/6 s and 7 s (long-form) or holds at least 0.3 s per word (short-form).
+    params: { min_s: 0.833, max_s: 7, short_form_min_s_per_word: 0.3 }
+    check: machine
+    severity: error
+    owner: caption-designer
+    source: https://backlothelp.netflix.com/hc/en-us/articles/215758617
+
+  - id: CAP-BREAK-01
+    area: captions
+    rule: Break lines by meaning; never leave a single word alone on a line.
+    params: { min_words_per_line: 2, max_lines: 2 }
+    check: machine
+    severity: error
+    owner: caption-designer
+    source: Visier test 2026-12-02 ("contato" alone)
+
+  - id: CAP-EMPH-01
+    area: captions
+    rule: Highlight only emphasis words (numbers, names, strong verbs), in the brand accent.
+    params: { max_highlight_ratio: 0.2, color: brand.accent }
+    check: machine
+    severity: warn
+    owner: caption-designer
+    source: https://www.videomaker.com/article/c3/18022-typography-for-motion-graphic-design/
+
+  - id: CAP-DUP-01
+    area: captions
+    rule: Hide the caption while on-screen text says the same thing.
+    params: { overlap_ratio: 0.6 }
+    check: machine
+    severity: warn
+    owner: caption-designer
+    source: Visier test 2026-12-02 (end screen + caption at once)
+
+  # ---------------------------------------------------------------- layout
+  - id: LAY-SAFE-01
+    area: layout
+    rule: All text and logos stay inside the platform safe area.
+    params: { preset: universal, universal_px: { w: 900, h: 1400, center: true } }
+    check: machine
+    severity: error
+    owner: art-director
+    source: https://adaptlypost.com/en/blog/social-media-safe-zones-2026-complete-guide
+
+  - id: LAY-AXIS-01
+    area: layout
+    rule: Every text block in the video shares one axis (same centre line or same left margin).
+    params: { tolerance_px: 12 }
+    check: machine
+    severity: error
+    owner: art-director
+    source: Visier test 2026-12-02 (misaligned callout, captions and end screen)
+
+  - id: LAY-FACE-01
+    area: layout
+    rule: No graphic or caption covers eyes or mouth.
+    params: { face_box_padding: 0.1 }
+    check: machine
+    severity: error
+    owner: art-director
+    source: Visier test 2026-12-02 (counter over the seller's head)
+
+  - id: LAY-GROUP-01
+    area: layout
+    rule: Parts of the same information sit close, share style and move together.
+    params: {}
+    check: agent
+    severity: warn
+    owner: art-director
+    source: https://www.capcut.com/create/gestalt-principles-visual-relationships-video
+
+  # ---------------------------------------------------------------- color
+  - id: COL-6030-01
+    area: color
+    rule: Graphics follow 60-30-10; the accent marks only emphasis and the CTA.
+    params: { dominant: 0.6, support: 0.3, accent: 0.1 }
+    check: agent
+    severity: warn
+    owner: art-director
+    source: https://visionaustralia.org/business-consulting/digital-access/Creating-accessible-digital-colour-palettes-60-30-10-design-rule
+
+  - id: COL-CONTRAST-01
+    area: color
+    rule: Text contrast against the actual pixels behind it is at least AA; over video always use an outline, shadow or plate.
+    params: { min_ratio: 4.5, large_text_min_ratio: 3.0 }
+    check: machine
+    severity: error
+    owner: art-director
+    source: https://developer.mozilla.org/en-US/docs/Web/Accessibility/Understanding_WCAG/Perceivable/Color_contrast
+
+  - id: COL-BRAND-01
+    area: color
+    rule: Colors and fonts come from brand.json; no hard-coded colors in templates or presets.
+    params: {}
+    check: token
+    severity: error
+    owner: art-director
+    source: Visier test 2026-12-02 (yellow preset highlight, navy callout)
+
+  # ---------------------------------------------------------------- sound
+  - id: SND-MIX-01
+    area: sound
+    rule: Voice is loudest; SFX are short accents; music supports and ducks under voice.
+    params: { music_under_voice_db: -18, sfx_peak_db: -6, target_lufs: -14 }
+    check: machine
+    severity: error
+    owner: sound-designer
+    source: https://cursa.app/en/page/audio-and-final-rhythm-using-sound-to-support-motion
+
+  - id: SND-SFX-01
+    area: sound
+    rule: Place an accent sound where a hero animation lands; keep 3 to 5 SFX per piece.
+    params: { per_piece: [3, 5], sync_tolerance_frames: 1 }
+    check: machine
+    severity: warn
+    owner: sound-designer
+    source: https://pixflow.net/blog/enhancing-motion-graphics-with-cinematic-transition-sounds/

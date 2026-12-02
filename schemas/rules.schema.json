@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/visier/visier/schemas/rules.schema.json",
+  "title": "Visier craft rules",
+  "description": "knowledge/rules.yaml: one numbered rule per craft decision, with the numbers the engine reads and a way to check it (spec 017). Unique ids are checked by visier.rules, since JSON Schema cannot enforce uniqueness by key.",
+  "type": "object",
+  "required": ["version", "rules"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Version of the rule set, semver."
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/rule" }
+    }
+  },
+  "$defs": {
+    "rule": {
+      "type": "object",
+      "required": ["id", "area", "rule", "params", "check", "severity", "owner", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z]{3,4}(-[A-Z0-9]+)?-[0-9]{2}$",
+          "description": "Stable id cited by skills, QA reports and reviewer scores, such as LAY-AXIS-01."
+        },
+        "area": {
+          "enum": ["motion", "editing", "hook", "type", "captions", "layout", "color", "sound"]
+        },
+        "rule": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "The instruction, one sentence, imperative."
+        },
+        "params": {
+          "type": "object",
+          "description": "The numbers the engine and the templates read: the single source of truth."
+        },
+        "check": {
+          "enum": ["machine", "agent", "token"],
+          "description": "machine: measured by `visier qa --visual`. agent: answered on the contact sheet. token: enforced by construction."
+        },
+        "severity": {
+          "enum": ["error", "warn"],
+          "description": "error blocks delivery; warn must be justified in the report."
+        },
+        "owner": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "description": "The agent responsible for fixing it, as named in .claude/agents/."
+        },
+        "source": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Where the principle comes from. Never empty."
+        }
+      }
+    }
+  }
+}

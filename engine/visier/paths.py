@@ -33,6 +33,10 @@ def motion_dir() -> Path:
     return data_dir() / "motion"
 
 
+def knowledge_dir() -> Path:
+    return data_dir() / "knowledge"
+
+
 def studio_dir() -> Path:
     return data_dir() / "studio"
 
