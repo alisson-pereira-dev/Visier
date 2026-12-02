@@ -439,6 +439,17 @@ def choose_encoder(preview: bool, platform_preset: dict[str, Any], gpu_encoders:
 # Orchestration over a job ---------------------------------------------------------------------------
 
 
+def require_ass_filter(tl: dict[str, Any]) -> None:
+    """Fail with an actionable error before building the graph, not with FFmpeg's raw "No such filter"."""
+    has_captions = any(t["kind"] == "caption" and t.get("enabled", True) for t in tl["tracks"])
+    if has_captions and not ff.has_filter("ass"):
+        raise VisierError(
+            "ffmpeg_missing_libass",
+            "This FFmpeg build has no `ass` filter (libass), which burning in captions needs.",
+            ff.LIBASS_FIX,
+        )
+
+
 def render_job(
     job_dir: Path,
     ws_root: Path,
@@ -454,6 +465,7 @@ def render_job(
 ) -> dict[str, Any]:
     from .motion import render_clip
 
+    require_ass_filter(tl)
     index = read_json(job_dir / "media_index.json")
     durations = {sid: e["probe"]["duration"] for sid, e in index["sources"].items()}
     for sid, src in tl["sources"].items():

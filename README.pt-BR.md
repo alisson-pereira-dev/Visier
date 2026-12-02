@@ -24,6 +24,14 @@ Guia rápido: [docs/pt-BR/guia-rapido.md](docs/pt-BR/guia-rapido.md) · Guia de 
 
 Requisitos: Python 3.11+, FFmpeg (com libx264, libass e libvpx). Node.js 22+ para motion graphics.
 
+As legendas são queimadas com o filtro `ass` do FFmpeg, então o build precisa da **libass**. O `visier doctor` confere.
+
+| Sistema | FFmpeg com libass |
+| --- | --- |
+| macOS | `brew install ffmpeg-full` e ponha `$(brew --prefix ffmpeg-full)/bin` no início do `PATH` (a fórmula é keg-only). A fórmula `ffmpeg` comum não tem libass. |
+| Linux | `sudo apt install ffmpeg` (Debian/Ubuntu), ou qualquer build com libass |
+| Windows | um build "full": `winget install Gyan.FFmpeg` (gyan.dev) ou BtbN |
+
 ```bash
 # macOS / Linux
 sh install.sh meu-canal

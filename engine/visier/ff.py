@@ -16,7 +16,17 @@ from .errors import MissingTool, VisierError
 
 FFMPEG_INSTALL_HINT = (
     "Install FFmpeg with your package manager: `winget install Gyan.FFmpeg` (Windows), "
-    "`brew install ffmpeg` (macOS) or `sudo apt install ffmpeg` (Debian/Ubuntu)."
+    "`brew install ffmpeg-full` (macOS) or `sudo apt install ffmpeg` (Debian/Ubuntu)."
+)
+
+# Captions are burned in with the `ass` filter, which needs libass. The plain Homebrew `ffmpeg` formula is built
+# without it, so macOS needs `ffmpeg-full` (keg-only: its bin directory must come first on PATH).
+LIBASS_FIX = (
+    "Captions need an FFmpeg build with libass (the `ass` filter). "
+    "macOS: `brew install ffmpeg-full` and put `$(brew --prefix ffmpeg-full)/bin` first on PATH "
+    "(the plain `ffmpeg` formula has no libass). "
+    "Linux: `sudo apt install ffmpeg`, or any build with libass. "
+    "Windows: a full build, `winget install Gyan.FFmpeg` (gyan.dev) or BtbN."
 )
 
 
@@ -213,6 +223,11 @@ def filters() -> frozenset[str]:
         if len(parts) >= 3 and re.fullmatch(r"[TSC.|]{2,3}", parts[0]):
             names.add(parts[1])
     return frozenset(names)
+
+
+def has_filter(name: str) -> bool:
+    """Whether this FFmpeg build has the filter. Uses the cached `ffmpeg -filters` listing."""
+    return name in filters()
 
 
 def has_tool(name: str) -> bool:

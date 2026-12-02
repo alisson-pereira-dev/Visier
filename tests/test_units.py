@@ -248,3 +248,40 @@ def test_fontsdir_is_used_when_a_font_is_present(tmp_path: Path):
     fonts = render.find_fonts_dir(tmp_path)
     assert fonts == fontes
     assert ":fontsdir=" in _caption_graph(tmp_path, fonts)
+
+
+def _caption_timeline(*, captions: bool) -> dict:
+    tracks: list[dict] = [{"kind": "video", "clips": []}]
+    if captions:
+        tracks.append({"kind": "caption", "clips": []})
+    return {"project": {"width": 1080, "height": 1920, "fps": "30"}, "tracks": tracks}
+
+
+def test_render_reports_missing_libass_instead_of_a_raw_ffmpeg_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    from visier import ff, render
+    from visier.errors import VisierError
+
+    monkeypatch.setattr(ff, "has_filter", lambda name: False)
+    with pytest.raises(VisierError) as err:
+        render.render_job(tmp_path, tmp_path, _caption_timeline(captions=True), 1, preview=True, output_dir=tmp_path)
+    assert err.value.code == "ffmpeg_missing_libass"
+    assert "ffmpeg-full" in err.value.fix and "apt install ffmpeg" in err.value.fix and "Gyan" in err.value.fix
+
+
+def test_missing_libass_only_matters_when_the_timeline_has_captions(monkeypatch: pytest.MonkeyPatch):
+    from visier import ff, render
+
+    monkeypatch.setattr(ff, "has_filter", lambda name: False)
+    render.require_ass_filter(_caption_timeline(captions=False))  # no error: nothing to burn in
+
+
+def test_doctor_flags_ffmpeg_without_the_ass_filter(monkeypatch: pytest.MonkeyPatch):
+    from visier import ff, machine
+
+    monkeypatch.setattr(ff, "has_tool", lambda name: True)
+    monkeypatch.setattr(ff, "ffmpeg_version", lambda: "9.0.2")
+    monkeypatch.setattr(ff, "encoders", lambda: frozenset({"libx264", "libvpx-vp9"}))
+    monkeypatch.setattr(ff, "has_filter", lambda name: False)
+    libass = next(c for c in machine.checks() if c["name"] == "libass")
+    assert libass["ok"] is False and libass["optional"] is False
+    assert "ffmpeg-full" in libass["fix"]

@@ -24,6 +24,14 @@ Portuguese: [README.pt-BR.md](README.pt-BR.md) · Quick start in Portuguese: [do
 
 Requirements: Python 3.11+, FFmpeg (with libx264, libass, libvpx). Node.js 22+ for motion graphics.
 
+Captions are burned in with FFmpeg's `ass` filter, so the build needs **libass**. `visier doctor` checks it.
+
+| System | FFmpeg with libass |
+| --- | --- |
+| macOS | `brew install ffmpeg-full`, then put `$(brew --prefix ffmpeg-full)/bin` first on your `PATH` (it is keg-only). The plain `ffmpeg` formula has no libass. |
+| Linux | `sudo apt install ffmpeg` (Debian/Ubuntu), or any build with libass |
+| Windows | a full build: `winget install Gyan.FFmpeg` (gyan.dev) or BtbN |
+
 ```bash
 # macOS / Linux
 sh install.sh my-channel

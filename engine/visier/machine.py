@@ -117,10 +117,10 @@ def checks() -> list[dict[str, Any]]:
         )
     )
     if has_ffmpeg:
-        needed = {"libx264": "H.264 encoder", "libass": "subtitle burn-in", "libvpx-vp9": "alpha overlays"}
-        encs, flts = ff.encoders(), ff.filters()
+        needed = {"libx264": "H.264 encoder", "libass": "caption burn-in (ass filter)", "libvpx-vp9": "alpha overlays"}
+        encs = ff.encoders()
         out.append(_check("libx264", "libx264" in encs, needed["libx264"], "Install an FFmpeg build with libx264."))
-        out.append(_check("libass", "subtitles" in flts, needed["libass"], "Install an FFmpeg build with libass."))
+        out.append(_check("libass", ff.has_filter("ass"), needed["libass"], ff.LIBASS_FIX))
         out.append(
             _check(
                 "libvpx-vp9",

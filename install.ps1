@@ -11,6 +11,10 @@ if (-not (Have "ffmpeg")) {
   winget install --id Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements
   $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
 }
+# Captions need the `ass` filter (libass), which only "full" FFmpeg builds have. Gyan.FFmpeg is a full build.
+if ((Have "ffmpeg") -and -not ((ffmpeg -hide_banner -filters 2>$null) -match " ass ")) {
+  Write-Warning "This FFmpeg has no libass (the ass filter), so captions will fail. Install a full build: winget install Gyan.FFmpeg (gyan.dev) or BtbN."
+}
 if (-not (Have "python")) { throw "Python 3.11+ is required: winget install Python.Python.3.12" }
 python -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)"
 if ($LASTEXITCODE -ne 0) { throw "Python 3.11+ is required." }

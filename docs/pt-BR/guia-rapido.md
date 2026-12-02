@@ -4,6 +4,14 @@
 
 Você precisa de Python 3.11+ e do FFmpeg. Node.js 22+ é opcional (só para motion graphics).
 
+O FFmpeg precisa ter a **libass** (filtro `ass`), usada para queimar as legendas. O instalador cuida disso; se instalar à mão:
+
+- **macOS:** `brew install ffmpeg-full` e ponha `$(brew --prefix ffmpeg-full)/bin` no início do `PATH` (a fórmula é keg-only; a `ffmpeg` comum não tem libass).
+- **Linux:** `sudo apt install ffmpeg` (ou qualquer build com libass).
+- **Windows:** um build "full": `winget install Gyan.FFmpeg` (gyan.dev) ou BtbN.
+
+O `visier doctor` avisa se faltar.
+
 ```bash
 # macOS e Linux
 curl -fsSL https://raw.githubusercontent.com/alisson-pereira-dev/visier/main/install.sh | sh
