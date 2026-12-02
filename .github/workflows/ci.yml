@@ -87,6 +87,9 @@ jobs:
           ruff check engine tests tools
           ruff format --check engine tests tools
           mypy
+      - name: Craft rules (spec 017)
+        # knowledge/rules.yaml against its schema: unique ids, required fields, a source for every rule.
+        run: visier rules --validate
       - name: Fast tests
         run: pytest -m "not slow" -q
       - name: Real install (no simulation)

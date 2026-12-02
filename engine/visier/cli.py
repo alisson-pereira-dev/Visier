@@ -12,7 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import __version__, edit, estimate, installer, layout, machine, timeline
+from . import __version__, edit, estimate, installer, layout, machine, rules, timeline
 from .config import load_config
 from .errors import VisierError
 from .job import Job, create_or_open, list_jobs, open_job
@@ -131,6 +131,38 @@ def cmd_install(args: argparse.Namespace, ws: Workspace) -> Any:
     _emit(args, report, installer.format_steps(report, ascii_only=ascii_only) + "\n\n" + report["next"])
     if (args.check and not report["ok"]) or report["failed"]:
         raise SystemExit(1)  # --check: a required step is missing; otherwise: a step failed (the others still ran)
+
+
+def _rule_lines(rule: rules.Rule) -> list[str]:
+    head = f"{rule.id:<15}{rule.area:<10}{rule.check:<9}{rule.severity:<7}{rule.owner}"
+    return [head, f"    {rule.rule}"]
+
+
+def cmd_rules(args: argparse.Namespace, ws: Workspace) -> Any:
+    """List the craft rules, or show one (spec 017). Loading validates the file against its schema."""
+    rs = rules.load_rules()
+    if args.rules_cmd == "show":
+        r = rs.get(args.id)
+        lines = [f"{r.id} · {r.area} · check: {r.check} · severity: {r.severity} · owner: {r.owner}", "", r.rule, ""]
+        lines += ["Params:"] + [f"  {k}: {json.dumps(v, ensure_ascii=False)}" for k, v in r.params.items()]
+        lines += ["", f"Source: {r.source}"]
+        _emit(args, r.to_dict(), "\n".join(lines))
+        return
+    if args.validate:
+        _emit(
+            args,
+            {"ok": True, "version": rs.version, "count": len(rs.rules)},
+            f"OK: {len(rs.rules)} rules, version {rs.version}, valid against schemas/{rules.SCHEMA_FILE}.",
+        )
+        return
+    chosen = rs.select(area=args.area, owner=args.owner, check=args.check, severity=args.severity)
+    lines = [line for r in chosen for line in _rule_lines(r)]
+    filters = [f"{k}={v}" for k, v in (("area", args.area), ("owner", args.owner), ("check", args.check)) if v]
+    if args.severity:
+        filters.append(f"severity={args.severity}")
+    lines.append(f"{len(chosen)} of {len(rs.rules)} rules" + (f" ({', '.join(filters)})" if filters else ""))
+    data = {"version": rs.version, "count": len(chosen), "rules": [r.to_dict() for r in chosen]}
+    _emit(args, data, "\n".join(lines))
 
 
 def cmd_doctor(args: argparse.Namespace, ws: Workspace) -> Any:
@@ -709,6 +741,18 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="replace files you edited in .claude/ with the packaged version (they are kept as <file>.new otherwise)",
     )
+    sp = add("rules", cmd_rules, "list the craft rules (knowledge/rules.yaml), or `rules show <ID>`")
+    sp.add_argument("--area", choices=rules.AREAS)
+    sp.add_argument("--owner", help="the agent responsible, for example art-director")
+    sp.add_argument("--check", choices=rules.CHECKS, help="how the rule is checked")
+    sp.add_argument("--severity", choices=rules.SEVERITIES)
+    sp.add_argument("--validate", action="store_true", help="only validate the file against its schema")
+    rsub = sp.add_subparsers(dest="rules_cmd")
+    show = rsub.add_parser("show", help="text, parameters and source of one rule")
+    show.add_argument("id", help="for example LAY-AXIS-01")
+    for flag in ("--json", "--debug"):
+        show.add_argument(flag, action="store_true", default=argparse.SUPPRESS)
+    show.add_argument("--root", default=argparse.SUPPRESS)
     sp = add("doctor", cmd_doctor, "check the environment and benchmark this machine")
     sp.add_argument(
         "--perfil", choices=["leve", "padrao", "completo"], help="hardware profile (else the config, else auto)"
