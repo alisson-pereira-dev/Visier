@@ -17,6 +17,19 @@ Input: `direction.md`, `highlights.json`, the compact transcript, and `script_so
 
 Skills: `craft-storytelling`, `craft-editing`, `strategy-viral`.
 
+<!-- rules:start -->
+## Rules you own
+
+<!-- Generated from knowledge/rules.yaml by tools/make_skills_rules.py. Do not edit between the markers. -->
+
+You are the owner of these rules: fix them when the QA report or the Reviewer flags them, and report each one by ID in your delivery. `visier rules show <ID>` gives the numbers and the source.
+
+| ID | Rule | Check | Area |
+| --- | --- | --- | --- |
+| `HOOK-01` | The message or product is on screen within the first 3 seconds. | machine · error | hook |
+
+<!-- rules:end -->
+
 ## Rules for every Visier agent
 
 - Work only through the `visier` CLI and the job files. Never run raw `ffmpeg`, never write pixel coordinates, never write to `workspace/input/` or `workspace/assets/`.

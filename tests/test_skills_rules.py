@@ -170,3 +170,81 @@ def test_the_skills_in_the_repository_are_up_to_date():
     """If this fails: python tools/make_skills_rules.py, then commit the skills."""
     assert tool.sync(ROOT / ".claude" / "skills", rules.load_rules(), check=True) == []
     assert tool.main(["--check"]) == 0
+
+
+# Agents -----------------------------------------------------------------------------------------------------------
+
+
+def load_make_agents() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("make_agents", ROOT / "tools" / "make_agents.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+make_agents = load_make_agents()
+
+
+@pytest.fixture()
+def agents(tmp_path: Path) -> Path:
+    """A copy of the real agents with the generated sections taken out."""
+    dst = tmp_path / "agents"
+    dst.mkdir()
+    for src in (ROOT / ".claude" / "agents").glob("*.md"):
+        (dst / src.name).write_text(strip_section(read(src)), encoding="utf-8", newline="")
+    return dst
+
+
+def test_every_agent_gets_the_rules_it_owns(agents: Path, ruleset):
+    changed = tool.sync_agents(agents, ruleset)
+    assert len(changed) == len(list(agents.glob("*.md"))) == 13
+    for path in agents.glob("*.md"):
+        text = read(path)
+        assert text.count(tool.START) == 1 and "## Rules you own" in text
+        mine = {r.id for r in ruleset.rules if r.owner == path.stem}
+        listed = {r.id for r in ruleset.rules if f"| `{r.id}` |" in text}
+        assert listed == mine, path.stem
+        if not mine:
+            assert "You own no numbered rules" in text and "| ID |" not in text
+
+
+def test_an_agent_owns_the_rules_with_its_name_as_owner(agents: Path, ruleset):
+    tool.sync_agents(agents, ruleset)
+    art = read(agents / "art-director.md")
+    assert "| `LAY-AXIS-01` |" in art and "| `COL-BRAND-01` |" in art and "| `MOT-HERO-01` |" in art
+    assert "| `CAP-BREAK-01` |" not in art, "that one is the caption designer's"
+    assert "| `CAP-BREAK-01` | " in read(agents / "caption-designer.md")
+
+
+def test_the_agents_section_goes_before_the_shared_rules_and_is_idempotent(agents: Path, ruleset):
+    tool.sync_agents(agents, ruleset)
+    text = read(agents / "editor.md")
+    assert text.index(tool.END) < text.index("## Rules for every Visier agent")
+    before = snapshot_md(agents)
+    assert tool.sync_agents(agents, ruleset) == []
+    assert snapshot_md(agents) == before, "bytes and mtimes unchanged"
+    assert tool.sync_agents(agents, ruleset, check=True) == []
+
+
+def snapshot_md(folder: Path) -> dict[str, tuple[bytes, int]]:
+    return {str(p): (p.read_bytes(), p.stat().st_mtime_ns) for p in sorted(folder.glob("*.md"))}
+
+
+def test_nothing_outside_the_markers_changes_in_an_agent(agents: Path, ruleset):
+    original = {p.name: read(p) for p in agents.glob("*.md")}
+    tool.sync_agents(agents, ruleset)
+    for name, text in original.items():
+        assert strip_section(read(agents / name)) == text, name
+
+
+def test_make_agents_writes_the_section_too_so_it_never_wipes_it(ruleset):
+    """The generator of the agents and the one of the rules agree on every byte."""
+    for name in make_agents.AGENTS:
+        generated = make_agents.render_agent(name, ruleset)
+        assert tool.START in generated
+        assert generated == read(ROOT / ".claude" / "agents" / f"{name}.md"), f"{name}: run tools/make_agents.py"
+
+
+def test_the_agents_in_the_repository_are_up_to_date():
+    assert tool.sync_agents(ROOT / ".claude" / "agents", rules.load_rules(), check=True) == []

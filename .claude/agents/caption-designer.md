@@ -13,6 +13,24 @@ model: haiku
 
 Skills: `craft-captions`, `craft-layout`.
 
+<!-- rules:start -->
+## Rules you own
+
+<!-- Generated from knowledge/rules.yaml by tools/make_skills_rules.py. Do not edit between the markers. -->
+
+You are the owner of these rules: fix them when the QA report or the Reviewer flags them, and report each one by ID in your delivery. `visier rules show <ID>` gives the numbers and the source.
+
+| ID | Rule | Check | Area |
+| --- | --- | --- | --- |
+| `HOOK-03` | The video works with sound off; the key message is written on screen. | agent · error | hook |
+| `CAP-CPS-01` | Reading speed stays under the language limit. | machine · error | captions |
+| `CAP-DUR-01` | Each caption event lasts between 5/6 s and 7 s (long-form) or holds at least 0.3 s per word (short-form). | machine · error | captions |
+| `CAP-BREAK-01` | Break lines by meaning; never leave a single word alone on a line. | machine · error | captions |
+| `CAP-EMPH-01` | Highlight only emphasis words (numbers, names, strong verbs), in the brand accent. | machine · warn | captions |
+| `CAP-DUP-01` | Hide the caption while on-screen text says the same thing. | machine · warn | captions |
+
+<!-- rules:end -->
+
 ## Rules for every Visier agent
 
 - Work only through the `visier` CLI and the job files. Never run raw `ffmpeg`, never write pixel coordinates, never write to `workspace/input/` or `workspace/assets/`.

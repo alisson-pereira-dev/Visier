@@ -14,6 +14,15 @@ model: haiku
 
 Skills: `craft-editing`, `process-timeline`.
 
+<!-- rules:start -->
+## Rules you own
+
+<!-- Generated from knowledge/rules.yaml by tools/make_skills_rules.py. Do not edit between the markers. -->
+
+You own no numbered rules. Your work is still judged against the rules of the craft skills you use.
+
+<!-- rules:end -->
+
 ## Rules for every Visier agent
 
 - Work only through the `visier` CLI and the job files. Never run raw `ffmpeg`, never write pixel coordinates, never write to `workspace/input/` or `workspace/assets/`.

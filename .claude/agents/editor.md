@@ -14,6 +14,24 @@ model: sonnet
 
 Skills: `craft-editing`, `process-timeline`.
 
+<!-- rules:start -->
+## Rules you own
+
+<!-- Generated from knowledge/rules.yaml by tools/make_skills_rules.py. Do not edit between the markers. -->
+
+You are the owner of these rules: fix them when the QA report or the Reviewer flags them, and report each one by ID in your delivery. `visier rules show <ID>` gives the numbers and the source.
+
+| ID | Rule | Check | Area |
+| --- | --- | --- | --- |
+| `EDT-MURCH-01` | Justify each cut by emotion, then story, then rhythm, then eye-trace, in that order. | agent · warn | editing |
+| `EDT-PACE-01` | In short-form, change something on screen every few seconds; nothing static too long. | machine · warn | editing |
+| `EDT-JUMP-01` | A jump cut on a static talking head changes framing (punch-in or punch-out). | machine · error | editing |
+| `EDT-SPLIT-01` | When continuous speech crosses a shot change, prefer a J or L cut to a hard cut. | agent · warn | editing |
+| `EDT-WORD-01` | Never cut inside a word; cut points snap to silence on the waveform. | machine · error | editing |
+| `HOOK-02` | Frame 1 already has on-screen text and motion; speech starts within half a second. | machine · warn | hook |
+
+<!-- rules:end -->
+
 ## Rules for every Visier agent
 
 - Work only through the `visier` CLI and the job files. Never run raw `ffmpeg`, never write pixel coordinates, never write to `workspace/input/` or `workspace/assets/`.

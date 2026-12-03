@@ -1,6 +1,16 @@
-"""Writes .claude/agents/*.md. Kept as a generator so the shared rules stay identical in every agent."""
+"""Writes .claude/agents/*.md. Kept as a generator so the shared rules stay identical in every agent.
 
+The "Rules you own" section (spec 017) comes from make_skills_rules.py, so the two generators agree on every byte
+and running this one never wipes the section."""
+
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # tools/ is not a package
+
+import make_skills_rules  # noqa: E402
+
+from visier import rules  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / ".claude" / "agents"
 
@@ -215,10 +225,23 @@ Skills: `process-qa`, `craft-layout`, `craft-captions`, `craft-storytelling`."""
     ),
 }
 
-OUT.mkdir(parents=True, exist_ok=True)
-for name, a in AGENTS.items():
-    (OUT / f"{name}.md").write_text(
-        f"---\nname: {name}\ndescription: {a['desc']}\ntools: {a['tools']}\nmodel: {a['model']}\n---\n\n{a['body']}\n{COMMON}",
-        encoding="utf-8",
-    )
-print(len(AGENTS), "agents")
+
+def render_agent(name: str, ruleset: rules.RuleSet) -> str:
+    """The full text of .claude/agents/<name>.md."""
+    a = AGENTS[name]
+    head = f"---\nname: {name}\ndescription: {a['desc']}\ntools: {a['tools']}\nmodel: {a['model']}\n---\n\n"
+    text = head + f"{a['body']}\n{COMMON}"
+    section = make_skills_rules.render_agent_section(name, ruleset)
+    return make_skills_rules.apply_section(text, section, "\n")
+
+
+def main() -> None:
+    ruleset = rules.load_rules()
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name in AGENTS:
+        (OUT / f"{name}.md").write_text(render_agent(name, ruleset), encoding="utf-8", newline="")
+    print(len(AGENTS), "agents")
+
+
+if __name__ == "__main__":
+    main()

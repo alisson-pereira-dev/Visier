@@ -14,6 +14,22 @@ model: sonnet
 
 Skills: `craft-motion-design`, `tool-hyperframes`, `tool-animejs`, `tool-gsap`, `craft-layout`.
 
+<!-- rules:start -->
+## Rules you own
+
+<!-- Generated from knowledge/rules.yaml by tools/make_skills_rules.py. Do not edit between the markers. -->
+
+You are the owner of these rules: fix them when the QA report or the Reviewer flags them, and report each one by ID in your delivery. `visier rules show <ID>` gives the numbers and the source.
+
+| ID | Rule | Check | Area |
+| --- | --- | --- | --- |
+| `MOT-EASE-01` | Entrances decelerate, exits accelerate; never animate text with linear easing. | token · error | motion |
+| `MOT-DUR-01` | Use only the kit's duration tokens. | token · error | motion |
+| `MOT-ANTIC-01` | Large elements (title, counter, end screen) prepare before the main move. | agent · warn | motion |
+| `MOT-STAGGER-01` | Elements of the same group enter in reading order with a small offset. | machine · warn | motion |
+
+<!-- rules:end -->
+
 ## Rules for every Visier agent
 
 - Work only through the `visier` CLI and the job files. Never run raw `ffmpeg`, never write pixel coordinates, never write to `workspace/input/` or `workspace/assets/`.

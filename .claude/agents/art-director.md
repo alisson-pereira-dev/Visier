@@ -24,6 +24,28 @@ Write `jobs/<id>/art.json`:
 
 Skills: `craft-layout`, `craft-motion-design`, `craft-captions`.
 
+<!-- rules:start -->
+## Rules you own
+
+<!-- Generated from knowledge/rules.yaml by tools/make_skills_rules.py. Do not edit between the markers. -->
+
+You are the owner of these rules: fix them when the QA report or the Reviewer flags them, and report each one by ID in your delivery. `visier rules show <ID>` gives the numbers and the source.
+
+| ID | Rule | Check | Area |
+| --- | --- | --- | --- |
+| `MOT-HERO-01` | At most one hero motion on screen at a time; everything else is quiet. | agent · warn | motion |
+| `TYP-SIZES-01` | At most three type sizes per frame; the main message is the largest. | machine · warn | type |
+| `TYP-MIN-01` | No on-screen text smaller than the minimum for the format. | machine · error | type |
+| `LAY-SAFE-01` | All text and logos stay inside the platform safe area. | machine · error | layout |
+| `LAY-AXIS-01` | Every text block in the video shares one axis (same centre line or same left margin). | machine · error | layout |
+| `LAY-FACE-01` | No graphic or caption covers eyes or mouth. | machine · error | layout |
+| `LAY-GROUP-01` | Parts of the same information sit close, share style and move together. | agent · warn | layout |
+| `COL-6030-01` | Graphics follow 60-30-10; the accent marks only emphasis and the CTA. | agent · warn | color |
+| `COL-CONTRAST-01` | Text contrast against the actual pixels behind it is at least AA; over video always use an outline, shadow or plate. | machine · error | color |
+| `COL-BRAND-01` | Colors and fonts come from brand.json; no hard-coded colors in templates or presets. | token · error | color |
+
+<!-- rules:end -->
+
 ## Rules for every Visier agent
 
 - Work only through the `visier` CLI and the job files. Never run raw `ffmpeg`, never write pixel coordinates, never write to `workspace/input/` or `workspace/assets/`.

@@ -14,6 +14,20 @@ model: haiku
 
 Skills: `craft-sound-design`.
 
+<!-- rules:start -->
+## Rules you own
+
+<!-- Generated from knowledge/rules.yaml by tools/make_skills_rules.py. Do not edit between the markers. -->
+
+You are the owner of these rules: fix them when the QA report or the Reviewer flags them, and report each one by ID in your delivery. `visier rules show <ID>` gives the numbers and the source.
+
+| ID | Rule | Check | Area |
+| --- | --- | --- | --- |
+| `SND-MIX-01` | Voice is loudest; SFX are short accents; music supports and ducks under voice. | machine · error | sound |
+| `SND-SFX-01` | Place an accent sound where a hero animation lands; keep 3 to 5 SFX per piece. | machine · warn | sound |
+
+<!-- rules:end -->
+
 ## Rules for every Visier agent
 
 - Work only through the `visier` CLI and the job files. Never run raw `ffmpeg`, never write pixel coordinates, never write to `workspace/input/` or `workspace/assets/`.
