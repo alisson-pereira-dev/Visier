@@ -439,6 +439,65 @@ def choose_encoder(preview: bool, platform_preset: dict[str, Any], gpu_encoders:
 # Orchestration over a job ---------------------------------------------------------------------------
 
 
+def collect_sources(
+    index: dict[str, Any], ws_root: Path, tl: dict[str, Any], *, preview: bool
+) -> tuple[dict[str, Path], dict[str, tuple[int, int]], dict[str, bool], dict[str, list[dict[str, Any]]]]:
+    """Files, sizes, audio flags and face samples of every source of a timeline (proxies for a preview)."""
+    paths: dict[str, Path] = {}
+    sizes: dict[str, tuple[int, int]] = {}
+    has_audio: dict[str, bool] = {}
+    faces: dict[str, list[dict[str, Any]]] = {}
+    for sid, src in tl["sources"].items():
+        entry = index["sources"].get(sid)
+        if entry:
+            key = "proxy" if preview else "working"
+            paths[sid] = ws_root / entry[key]
+            v = entry["probe"]["video"]
+            sizes[sid] = (v["width"], v["height"]) if not preview else ff.probe(paths[sid]).display_size
+            has_audio[sid] = bool(entry["probe"]["audio"])
+            faces[sid] = (entry.get("faces") or {}).get("samples", [])
+        else:
+            paths[sid] = ws_root / src["path"]
+            if src["kind"] == "image":
+                from PIL import Image
+
+                with Image.open(paths[sid]) as im:
+                    sizes[sid] = im.size
+                has_audio[sid] = False
+            else:
+                info = ff.probe(paths[sid])
+                sizes[sid] = info.display_size
+                has_audio[sid] = info.audio is not None
+    return paths, sizes, has_audio, faces
+
+
+def render_base(job_dir: Path, ws_root: Path, tl: dict[str, Any], version: int, *, scale: float = 0.5) -> Path:
+    """The picture without any overlay: only the main video track, cut and reframed as in the render, no audio.
+
+    The visual QA looks for faces here, so graphics and captions never hide them. Cached by version."""
+    work = job_dir / "cache" / "preview"
+    work.mkdir(parents=True, exist_ok=True)
+    out = work / f"base.v{version}.mp4"
+    if out.exists():
+        return out
+    index = read_json(job_dir / "media_index.json")
+    paths, sizes, has_audio, faces = collect_sources(index, ws_root, tl, preview=True)
+    base_tl = json.loads(json.dumps(tl))
+    base_tl["tracks"] = [next(t for t in base_tl["tracks"] if t["kind"] == "video")]
+    ctx = Context(
+        ws_root=ws_root,
+        work_dir=work,
+        source_paths=paths,
+        source_sizes=sizes,
+        source_has_audio=has_audio,
+        faces=faces,
+        scale=scale,
+        encoder=["-c:v", "libx264", "-preset", "ultrafast", "-crf", "28"],
+    )
+    ff.run_ffmpeg(plan(base_tl, ctx, out))
+    return out
+
+
 def require_ass_filter(tl: dict[str, Any]) -> None:
     """Fail with an actionable error before building the graph, not with FFmpeg's raw "No such filter"."""
     has_captions = any(t["kind"] == "caption" and t.get("enabled", True) for t in tl["tracks"])
@@ -476,28 +535,7 @@ def render_job(
     rate = rate_of(tl)
     work = job_dir / "cache" / ("preview" if preview else "final")
     work.mkdir(parents=True, exist_ok=True)
-    paths, sizes, has_audio, faces = {}, {}, {}, {}
-    for sid, src in tl["sources"].items():
-        entry = index["sources"].get(sid)
-        if entry:
-            key = "proxy" if preview else "working"
-            paths[sid] = ws_root / entry[key]
-            v = entry["probe"]["video"]
-            sizes[sid] = (v["width"], v["height"]) if not preview else ff.probe(paths[sid]).display_size
-            has_audio[sid] = bool(entry["probe"]["audio"])
-            faces[sid] = (entry.get("faces") or {}).get("samples", [])
-        else:
-            paths[sid] = ws_root / src["path"]
-            if src["kind"] == "image":
-                from PIL import Image
-
-                with Image.open(paths[sid]) as im:
-                    sizes[sid] = im.size
-                has_audio[sid] = False
-            else:
-                info = ff.probe(paths[sid])
-                sizes[sid] = info.display_size
-                has_audio[sid] = info.audio is not None
+    paths, sizes, has_audio, faces = collect_sources(index, ws_root, tl, preview=preview)
 
     # Motion layers
     motion_files: dict[str, Path] = {}

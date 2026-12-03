@@ -52,6 +52,24 @@ def timecode(seconds: float) -> str:
     return f"{total // 3600:02d}:{total % 3600 // 60:02d}:{total % 60:02d}"
 
 
+def player_time(seconds: float) -> str:
+    """Time as a player shows it: 0:07, 1:32, 1:02:03. For people and agents; never frames or decimals."""
+    total = int(seconds + 1e-6)
+    h, m, s = total // 3600, total % 3600 // 60, total % 60
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+def parse_player_time(text: str) -> float:
+    """0:07, 1:32, 1:02:03 or plain seconds (7, 7.5) -> seconds."""
+    parts = text.strip().split(":")
+    if not 1 <= len(parts) <= 3 or not all(p.strip() for p in parts):
+        raise ValueError(f"not a time: {text!r}")
+    total = 0.0
+    for p in parts:
+        total = total * 60 + float(p)
+    return total
+
+
 def timecode_ms(seconds: float) -> str:
     ms = round(seconds * 1000)
     return f"{ms // 3_600_000:02d}:{ms % 3_600_000 // 60_000:02d}:{ms % 60_000 // 1000:02d}.{ms % 1000:03d}"

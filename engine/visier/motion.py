@@ -196,6 +196,38 @@ def lib_path(engine: str) -> Path:
     return path
 
 
+def _cache_entry(
+    clip: dict[str, Any],
+    project: dict[str, Any],
+    out_dir: Path,
+    brand: dict[str, Any] | None,
+    engine: str | None,
+    quality: str,
+    faces: list[list[float]] | None,
+) -> tuple[str, str, Path]:
+    """(engine, composition html, cached webm path) of a clip: the cache key is the hash of html + quality."""
+    template_dir, manifest = load_template(clip["template"])
+    engine = engine or project.get("animationEngine") or manifest["engines"][0]
+    if engine not in manifest["engines"]:
+        engine = manifest["engines"][0]
+    params = build_params(manifest, clip, project, resolve_brand(brand), engine, faces)
+    html = composition_html(template_dir, manifest, params)
+    key = hashlib.sha256((html + quality).encode()).hexdigest()[:16]
+    return engine, html, out_dir / f"{clip['id']}.{key}.webm"
+
+
+def cached_clip_path(
+    clip: dict[str, Any],
+    project: dict[str, Any],
+    out_dir: Path,
+    *,
+    brand: dict[str, Any] | None = None,
+    quality: str = "standard",
+) -> Path:
+    """Where `render_clip` caches this clip for this quality. The file may not exist yet."""
+    return _cache_entry(clip, project, out_dir, brand, None, quality, None)[2]
+
+
 def render_clip(
     clip: dict[str, Any],
     project: dict[str, Any],
@@ -210,16 +242,10 @@ def render_clip(
 ) -> Path:
     """Render one motion clip to a transparent WebM, cached by the hash of its inputs."""
     template_dir, manifest = load_template(clip["template"])
-    engine = engine or project.get("animationEngine") or manifest["engines"][0]
-    if engine not in manifest["engines"]:
-        engine = manifest["engines"][0]
-    params = build_params(manifest, clip, project, resolve_brand(brand), engine, faces)
-    html = composition_html(template_dir, manifest, params)
-    key = hashlib.sha256((html + quality).encode()).hexdigest()[:16]
-    out = out_dir / f"{clip['id']}.{key}.webm"
+    engine, html, out = _cache_entry(clip, project, out_dir, brand, engine, quality, faces)
     if out.exists():
         return out
-    comp = out_dir / f"{clip['id']}.{key}"
+    comp = out.with_suffix("")  # <clip id>.<key>, next to the webm
     (comp / "assets").mkdir(parents=True, exist_ok=True)
     shutil.copy(lib_path(engine), comp / "assets" / ENGINE_LIBS[engine][1])
     for asset in manifest.get("assets", []):
