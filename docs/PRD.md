@@ -107,6 +107,7 @@ O usuário acompanha tudo pelo Visier Studio.
 | RF-028 | Perfil do canal com estilo aprovado reaproveitado entre vídeos | 005 |
 | RF-029 | Skills criadas pelo processo de levantamento, adoção ou pesquisa com fontes | 015 |
 | RF-030 | Instalação idempotente: verifica antes de instalar, preserva arquivos editados, `--check` e `--force` | 016 |
+| RF-031 | Regras de ofício numeradas em `knowledge/rules.yaml`, validadas por schema, com checagem `machine`, `agent` ou `token`, citadas por IDs em skills, agentes e QA | 017 |
 
 ## 9. Requisitos não funcionais
 
@@ -168,6 +169,7 @@ O usuário acompanha tudo pelo Visier Studio.
 - [014 CLI, instalação e comandos](specs/014-cli-instalacao-e-comandos.md)
 - [015 Skills: levantamento, pesquisa e governança](specs/015-skills.md)
 - [016 Instalação idempotente](specs/016-instalacao-idempotente.md)
+- [017 Regras de ofício](specs/017-regras-de-oficio.md)
 
 ## 14. ADRs
 

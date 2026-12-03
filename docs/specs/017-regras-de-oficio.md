@@ -1,6 +1,6 @@
 # Spec 017 — Regras de ofício (knowledge/rules.yaml)
 
-Status: proposta · Fase 1 do plano 0.2 · Depende de: nada · Habilita: 018 (verificação visual), 019 (fábrica de templates)
+Status: aceita · Fase 1 do plano 0.2 · Depende de: nada · Habilita: 018 (verificação visual), 019 (fábrica de templates)
 
 ## Problema
 
