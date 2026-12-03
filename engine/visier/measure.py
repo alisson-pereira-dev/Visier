@@ -217,7 +217,7 @@ def bbox_of(mask: np.ndarray) -> BBox | None:
 
 def find_lines(mask: np.ndarray) -> list[BBox]:
     """Text lines of a mask: runs of rows with ink, bridging the small gaps (the dot of an i, an accent)."""
-    rows = mask.any(axis=1)
+    rows: list[bool] = np.asarray(mask.any(axis=1)).tolist()
     runs: list[list[int]] = []
     start = None
     for y, on in enumerate([*rows, False]):
