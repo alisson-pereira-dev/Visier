@@ -143,7 +143,7 @@ rules:
   - id: TYP-SIZES-01
     area: type
     rule: At most three type sizes per frame; the main message is the largest.
-    params: { max_sizes: 3 }
+    params: { max_sizes: 3, same_size_tolerance: 0.12, reference_width_px: 1080 }  # sizes within 12% of each other count as one
     check: machine
     severity: warn
     owner: art-director
@@ -152,7 +152,7 @@ rules:
   - id: TYP-MIN-01
     area: type
     rule: No on-screen text smaller than the minimum for the format.
-    params: { min_px_at_1080w: { body: 42, caption: 54, title: 72 } }
+    params: { min_px_at_1080w: { body: 42, caption: 54, title: 72 }, reference_width_px: 1080 }
     check: machine
     severity: error
     owner: art-director
@@ -197,7 +197,7 @@ rules:
   - id: CAP-DUP-01
     area: captions
     rule: Hide the caption while on-screen text says the same thing.
-    params: { overlap_ratio: 0.6 }
+    params: { overlap_ratio: 0.6, min_shared_words: 2 }  # a lone shared word (a name) is not a repetition
     check: machine
     severity: warn
     owner: caption-designer
@@ -207,7 +207,7 @@ rules:
   - id: LAY-SAFE-01
     area: layout
     rule: All text and logos stay inside the platform safe area.
-    params: { preset: universal, universal_px: { w: 900, h: 1400, center: true } }
+    params: { preset: universal, universal_px: { w: 900, h: 1400, center: true }, reference_px: [1080, 1920] }
     check: machine
     severity: error
     owner: art-director

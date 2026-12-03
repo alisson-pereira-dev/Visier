@@ -489,6 +489,103 @@ def cmd_render(args: argparse.Namespace, ws: Workspace) -> Any:
     _emit(args, {"file": ws.rel(res["output"]), "manifest": res["manifest"]}, ws.rel(res["output"]))
 
 
+def _notes(args: argparse.Namespace) -> Callable[[str], None]:
+    """Short progress lines on stderr, for the commands that measure frames."""
+
+    def note(msg: str) -> None:
+        if not args.json:
+            print(f"  {msg}", file=sys.stderr, flush=True)
+
+    return note
+
+
+def _language(job: Job, cfg: dict[str, Any]) -> str | None:
+    """The language of the speech: the transcript's, else the one set in the config."""
+    index = job.path("media_index.json")
+    if index.exists():
+        for entry in read_json(index).get("sources", {}).values():
+            lang = (entry.get("transcript") or {}).get("language")
+            if lang:
+                return str(lang)
+    configured = cfg["transcription"]["language"]
+    return None if configured == "auto" else str(configured)
+
+
+def _qa_visual(args: argparse.Namespace, ws: Workspace, job: Job, v: int, tl: dict[str, Any]) -> Any:
+    from . import qa_visual
+
+    cfg = load_config(ws.root)
+    report = qa_visual.run(job.dir, ws.ws, tl, v, brand=_brand(ws), language=_language(job, cfg), progress=_notes(args))
+    c = report["counts"]
+    head = (
+        f"Visual QA v{v}: {'PASSED' if report['passed'] else 'FAILED'} · {c['error']} error(s) · {c['warn']} warning(s)"
+    )
+    lines = [head + f" · {c['skipped']} skipped · {c['not_implemented']} not implemented"]
+    for f in report["findings"]:
+        lines.append(f"  {f['severity'].upper():5} {f['at']:>5} {f['rule']} {f['message']} -> {f['fix_owner']}")
+    for r in report["rules"]:
+        if r["status"] == "skipped":
+            lines.append(f"  skipped {r['rule']}: {r['reason']}")
+    todo = [r["rule"] for r in report["rules"] if r["status"] == "not_implemented"]
+    if todo:
+        lines.append(f"  not implemented yet: {', '.join(todo)}")
+    lines.append(f"  written: {job.path('qa', f'visual.v{v}.json')}")
+    _emit(args, report, "\n".join(lines))
+    if not report["passed"]:
+        raise SystemExit(1)
+
+
+def _render_of_version(ws: Workspace, job: Job, version: int, *, final: bool) -> Path:
+    """The rendered video of this version of the timeline. The `preview` stage points at the latest render, which
+    may be another version: measurements of version N must be drawn on frames of version N."""
+    stage = "final" if final else "preview"
+    recorded = job.load()["stages"].get(stage, {}).get("file")
+    if recorded and recorded.endswith(f".v{version}.mp4"):
+        return ws.ws / recorded
+    if not final:
+        found = sorted(job.path("review").glob(f"*.preview.v{version}.mp4"))
+        if found:
+            return found[-1]
+    raise VisierError(
+        "nothing_rendered",
+        f"No {stage} render of version {version} yet.",
+        f"Run `visier render {job.id} --version {version}`" + (" --final." if final else "."),
+    )
+
+
+def cmd_look(args: argparse.Namespace, ws: Workspace) -> Any:
+    """A contact sheet with the measurements drawn on top, for the agents (never part of a video)."""
+    from . import look, qa_visual, rules
+    from .timeutil import parse_player_time
+
+    job = open_job(ws, args.job)
+    v, tl = (
+        timeline.latest(job.dir)
+        if not args.version
+        else (args.version, read_json(job.path("timeline", f"timeline.v{args.version}.json")))
+    )
+    video = _render_of_version(ws, job, v, final=args.final)
+    cfg = load_config(ws.root)
+    report = qa_visual.run(job.dir, ws.ws, tl, v, brand=_brand(ws), language=_language(job, cfg), progress=_notes(args))
+    from .measure import ElementMap
+
+    emap = ElementMap.from_dict(read_json(job.path("qa", f"elements.v{v}.json")))
+    if args.at:
+        try:
+            times = [parse_player_time(t) for t in args.at.split(",")]
+        except ValueError as exc:
+            raise VisierError("bad_time", str(exc), "Use times as in the player: --at 0:07,0:21.") from exc
+    else:
+        times = look.pick_moments(report, emap, args.max)
+    params = {r.id: r.params for r in rules.load_rules().rules}
+    out = Path(args.out) if args.out else job.path("qa", f"look.v{v}.png")
+    listed = look.make_sheet(video, times, emap, report, params, out)
+    lines = [f"Contact sheet: {out}"] + [
+        f"  {m['at']:>5}  " + (" ".join(m["failed"]) if m["failed"] else "ok") for m in listed
+    ]
+    _emit(args, {"file": str(out), "version": v, "moments": listed}, "\n".join(lines))
+
+
 def cmd_qa(args: argparse.Namespace, ws: Workspace) -> Any:
     from .qa import run_qa
 
@@ -498,6 +595,8 @@ def cmd_qa(args: argparse.Namespace, ws: Workspace) -> Any:
         if not args.version
         else (args.version, read_json(job.path("timeline", f"timeline.v{args.version}.json")))
     )
+    if args.visual:
+        return _qa_visual(args, ws, job, v, tl)
     video = Path(args.video) if args.video else None
     if not video:
         data = job.load()
@@ -824,6 +923,16 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--final", action="store_true")
     sp.add_argument("--version", type=int)
     sp.add_argument("--video")
+    sp.add_argument("--visual", action="store_true", help="measure the rendered frames against the machine rules")
+    sp = add("look", cmd_look, "contact sheet with grid, safe area, axis and face boxes drawn on (for agents)")
+    sp.add_argument("job")
+    group = sp.add_mutually_exclusive_group()
+    group.add_argument("--moments", action="store_true", help="pick the moments that matter (the default)")
+    group.add_argument("--at", help="times as in the player, comma separated: 0:07,0:21")
+    sp.add_argument("--max", type=int, default=12, help="most frames on the sheet with --moments")
+    sp.add_argument("--final", action="store_true")
+    sp.add_argument("--version", type=int)
+    sp.add_argument("--out", help="where to write the PNG (default: jobs/<job>/qa/look.vN.png)")
     sp = add("template", cmd_template, "list, preview, create or validate motion templates")
     sp.add_argument("action", choices=["list", "preview", "new", "validate"])
     sp.add_argument("id", nargs="?", default="")
